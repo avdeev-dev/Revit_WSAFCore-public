@@ -1,0 +1,23 @@
+name: Build WFAS standalone installer candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build and test in isolated directories
+        shell: powershell
+        working-directory: tools/PluginInstaller
+        run: ./BUILD_INSTALLER.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: WFAS-Plugin-Installer-Candidate
+          path: tools/PluginInstaller/output/
+          if-no-files-found: error

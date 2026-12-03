@@ -1,0 +1,44 @@
+name: Build WFAS Developer Center (standalone EXE)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Compile WPF application
+        shell: pwsh
+        working-directory: tools/DeveloperCenter
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content VERSION.txt -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          $fx = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+          $csc = Join-Path $fx 'csc.exe'
+          $args = @('/nologo','/target:winexe','/platform:anycpu','/codepage:65001','/win32manifest:DeveloperCenter.manifest','/win32icon:DeveloperCenter.ico','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Core.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',"/reference:$fx\WPF\PresentationFramework.dll","/reference:$fx\WPF\PresentationCore.dll","/reference:$fx\WPF\WindowsBase.dll",'/reference:System.Xaml.dll','/out:WFAS_Developer_Center.exe','DeveloperCenter.cs','NativeBuild.cs','PublicPackageDiagnostics.cs','ReleaseChannel.cs','SignedReleaseManifest.cs','ToolsLoaderVersionPolicy.cs','MetadataWorkerPackage.cs','PublicSignedReceiver.cs')
+          & $csc @args 2>&1 | Tee-Object BUILD_REPORT.txt
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path WFAS_Developer_Center.exe)) { throw 'Compilation failed' }
+          $test = Start-Process -FilePath (Join-Path (Get-Location).Path 'WFAS_Developer_Center.exe') -ArgumentList '--self-test' -Wait -PassThru
+          if ($test.ExitCode -ne 0) { throw 'Package smoke test failed' }
+          $uiTest = Start-Process -FilePath (Join-Path (Get-Location).Path 'WFAS_Developer_Center.exe') -ArgumentList '--ui-test' -Wait -PassThru
+          if ($uiTest.ExitCode -ne 0) { throw 'Simplified UI smoke test failed' }
+          Add-Content BUILD_REPORT.txt 'PASS: simplified navigation, project/year selection, Alpha selection, administrator installation and Stable promotion gating; WFAS_Tools/PBCord UI isolation and hot update Alpha gate.'
+          Add-Content BUILD_REPORT.txt 'PASS: WFAS_Tools queue protocol, duplicate request, pending overwrite refusal, SHA256, matching acknowledgements, restart status, and channel gating.'
+          Add-Content BUILD_REPORT.txt 'Package smoke test passed: ZIP extraction, traversal rejection, file replacement/removal, four-file publication, duplicate and incomplete publication rejection; verified single-package publication, separate year destinations, additional year in shared version folder, corrupt package and overwrite rejection; GitHub channel mapping, Alpha origin gate, Stable tag ancestry and version gate, GitHub asset digest parsing.'
+          Add-Content BUILD_REPORT.txt "Version: $version; commit: $env:GITHUB_SHA; compilation succeeded. Runtime testing not performed."
+          $out = Join-Path $env:GITHUB_WORKSPACE 'build-output'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item WFAS_Developer_Center.exe,BUILD_REPORT.txt,README_0.1.0.txt,VERSION.txt $out
+          Compress-Archive -Path WFAS_Developer_Center.exe,README_0.1.0.txt,VERSION.txt -DestinationPath "$out/WFAS_Developer_Center_${version}.zip"
+          Compress-Archive -Path DeveloperCenter.cs,NativeBuild.cs,PublicPackageDiagnostics.cs,ReleaseChannel.cs,SignedReleaseManifest.cs,ToolsLoaderVersionPolicy.cs,MetadataWorkerPackage.cs,PublicSignedReceiver.cs,METADATA_WORKER.md,DeveloperCenter.ico,DeveloperCenter.manifest,BUILD_DEVELOPER_CENTER.bat,README_0.1.0.txt,VERSION.txt -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
+          Get-ChildItem $out -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content "$out/SHA256.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: WFAS-Developer-Center
+          path: build-output/
+          if-no-files-found: error

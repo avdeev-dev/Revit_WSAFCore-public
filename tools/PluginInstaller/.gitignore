@@ -1,0 +1,4 @@
+*.exe
+*.ico
+BUILD_REPORT.txt
+output/

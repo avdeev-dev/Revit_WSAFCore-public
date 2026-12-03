@@ -1,0 +1,51 @@
+name: Platform tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project platform/tests/GeometrySmoke/GeometrySmoke.csproj -c Release
+      - run: dotnet run --project platform/tests/RuntimeSmoke/RuntimeSmoke.csproj -c Release
+      - run: dotnet run --project platform/tests/PolicySmoke/PolicySmoke.csproj -c Release
+      - run: dotnet build platform/src/WFAS.Settings/WFAS.Settings.csproj -c Release
+      - run: dotnet build platform/src/WFAS.Mvvm/WFAS.Mvvm.csproj -c Release
+      - run: dotnet build platform/src/WFAS.Diagnostics/WFAS.Diagnostics.csproj -c Release
+      - run: dotnet run --project platform/tests/SourceImportSmoke/SourceImportSmoke.csproj -c Release
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - revit: 2024
+            framework: net48
+          - revit: 2025
+            framework: net8.0-windows
+          - revit: 2026
+            framework: net8.0-windows
+          - revit: 2027
+            framework: net10.0-windows
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet build platform/src/WFAS.UI/WFAS.UI.csproj -c Release -p:TargetFrameworks=${{ matrix.framework }}
+      - run: dotnet build platform/src/WFAS.Revit/WFAS.Revit.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
+      - run: dotnet build platform/tests/SourceImportWindows/SourceImportWindows.csproj -c Release -p:RevitVersion=${{ matrix.revit }}

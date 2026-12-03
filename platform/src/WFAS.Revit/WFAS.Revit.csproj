@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RevitVersion Condition="'$(RevitVersion)'==''">2024</RevitVersion>
+    <TargetFramework Condition="'$(RevitVersion)'=='2024'">net48</TargetFramework>
+    <TargetFramework Condition="'$(RevitVersion)'=='2025' Or '$(RevitVersion)'=='2026'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(RevitVersion)'=='2027'">net10.0-windows</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WFAS.Runtime/WFAS.Runtime.csproj"/>
+    <Reference Include="RevitAPI" Condition="'$(UseNuGetRevitApi)'!='true'"><HintPath>$(RevitApiDir)/RevitAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="RevitAPIUI" Condition="'$(UseNuGetRevitApi)'!='true'"><HintPath>$(RevitApiDir)/RevitAPIUI.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseNuGetRevitApi)'=='true'">
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*" ExcludeAssets="runtime" PrivateAssets="all"/>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*" ExcludeAssets="runtime" PrivateAssets="all"/>
+  </ItemGroup>
+  <Target Condition="'$(UseNuGetRevitApi)'!='true'" Name="ValidateRevitApi" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(RevitApiDir)/RevitAPI.dll') Or !Exists('$(RevitApiDir)/RevitAPIUI.dll')" Text="Set RevitApiDir to the matching Revit API directory."/>
+  </Target>
+</Project>

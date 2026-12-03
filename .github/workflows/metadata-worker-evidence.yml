@@ -1,0 +1,49 @@
+name: MetadataWorker build evidence
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Review generates a candidate lock; locked requires committed lock
+        required: true
+        type: choice
+        default: locked
+        options:
+          - locked
+          - review
+permissions:
+  contents: read
+jobs:
+  worker:
+    if: github.event.repository.private || inputs.mode == 'locked'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Python staging fixtures
+        shell: pwsh
+        run: python tools/MetadataWorker/package_worker.py self-test
+      - name: Build and verify worker evidence
+        shell: pwsh
+        env:
+          BUILD_MODE: ${{ inputs.mode }}
+        run: |
+          python tools/MetadataWorker/build_worker.py --commit $env:GITHUB_SHA --mode $env:BUILD_MODE --output (Join-Path $env:RUNNER_TEMP 'wfas-worker-evidence')
+          if ($LASTEXITCODE -ne 0) { throw 'Worker evidence failed' }
+      # Never expose unreviewed runtime binaries through a public repository.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event.repository.private
+        with:
+          name: WFAS-MetadataWorker-review-only
+          path: |
+            ${{ runner.temp }}/wfas-worker-evidence/runtime/
+            ${{ runner.temp }}/wfas-worker-evidence/candidate-pins.txt
+            ${{ runner.temp }}/wfas-worker-evidence/packages.lock.json
+            ${{ runner.temp }}/wfas-worker-evidence/dependency-review.json
+            ${{ runner.temp }}/wfas-worker-evidence/build-evidence.json
+          if-no-files-found: error
+          retention-days: 7

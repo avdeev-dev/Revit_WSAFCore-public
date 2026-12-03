@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);WFAS_METADATA_CLIENT_TEST</DefineConstants>
+    <WFASHotContractProduct>WFAS_Tools</WFASHotContractProduct>
+    <WFASHotContractRevision>1</WFASHotContractRevision>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="RevitVersion" Value="2024" />
+    <AssemblyMetadata Include="PBCordHotContract" Value="2" />
+    <EmbeddedResource Include="fixture-contract.txt" LogicalName="VKiPT.HotContract" />
+    <Compile Include="../../platform/src/WFAS.HotUpdate/HotContractPolicy.cs" Link="HotContractPolicy.cs" />
+      <Compile Include="../../platform/optional/Metadata/HotContractPeGate.cs" Link="HotContractPeGate.cs" />
+      <Compile Include="../../platform/optional/Metadata/MetadataWorkerClient.cs" Link="MetadataWorkerClient.cs" />
+      <Compile Include="../../platform/optional/Metadata/MetadataWorkerPackage.cs" Link="MetadataWorkerPackage.cs" />
+  </ItemGroup>
+  <Import Project="../../platform/build/WFAS.HotContract.props" />
+</Project>

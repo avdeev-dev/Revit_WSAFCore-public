@@ -1,0 +1,32 @@
+<Project DefaultTargets="SourceEvidence">
+  <PropertyGroup>
+    <PlatformRoot>$(MSBuildThisFileDirectory)..\platform</PlatformRoot>
+  </PropertyGroup>
+  <Target Name="SourceEvidence">
+    <Error Condition="'$(EvidenceDir)' == ''" Text="EvidenceDir is required." />
+    <ItemGroup>
+      <SourceFiles Include="$(PlatformRoot)\**\*" Exclude="$(PlatformRoot)\**\bin\**;$(PlatformRoot)\**\obj\**" />
+    </ItemGroup>
+    <Error Condition="'@(SourceFiles)' == ''" Text="Platform source files not found." />
+    <GetFileHash Files="@(SourceFiles)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="SourceHashes" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(EvidenceDir)\SOURCE_SHA256.txt" Lines="@(SourceHashes->'%(FileHash)  %(Identity)')" Overwrite="true" Encoding="UTF-8" />
+  </Target>
+  <Target Name="ApiEvidence">
+    <Error Condition="'$(EvidenceDir)' == '' Or '$(RevitApiDir)' == '' Or '$(ExpectedApiMajor)' == ''" Text="EvidenceDir, RevitApiDir and ExpectedApiMajor are required." />
+    <ItemGroup>
+      <ApiFiles Include="$(RevitApiDir)\RevitAPI.dll;$(RevitApiDir)\RevitAPIUI.dll" />
+    </ItemGroup>
+    <Error Condition="!Exists('%(ApiFiles.Identity)')" Text="Missing API file: %(ApiFiles.Identity)" />
+    <GetAssemblyIdentity AssemblyFiles="@(ApiFiles)">
+      <Output TaskParameter="Assemblies" ItemName="ApiIdentities" />
+    </GetAssemblyIdentity>
+    <Error Condition="!$([System.String]::Copy('%(ApiIdentities.Version)').StartsWith('$(ExpectedApiMajor).'))" Text="Unexpected Revit API assembly version: %(ApiIdentities.Identity) (expected major $(ExpectedApiMajor))." />
+    <GetFileHash Files="@(ApiFiles)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="ApiHashes" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(EvidenceDir)\API_$(ExpectedApiMajor)_SHA256.txt" Lines="@(ApiHashes->'%(FileHash)  %(Identity)')" Overwrite="true" Encoding="UTF-8" />
+    <Message Importance="high" Text="API identity: @(ApiIdentities)" />
+  </Target>
+</Project>
