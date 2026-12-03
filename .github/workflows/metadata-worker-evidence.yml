@@ -1,5 +1,10 @@
 name: MetadataWorker build evidence
 on:
+  push:
+    branches: [fix/metadata-worker-reproducibility]
+    paths:
+      - 'tools/MetadataWorker/build_worker.py'
+      - '.github/workflows/metadata-worker-evidence.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -14,7 +19,7 @@ permissions:
   contents: read
 jobs:
   worker:
-    if: github.event.repository.private || inputs.mode == 'locked'
+    if: github.event.repository.private || github.event_name == 'push' || inputs.mode == 'locked'
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
@@ -30,7 +35,7 @@ jobs:
       - name: Build and verify worker evidence
         shell: pwsh
         env:
-          BUILD_MODE: ${{ inputs.mode }}
+          BUILD_MODE: ${{ github.event_name == 'push' && 'locked' || inputs.mode }}
         run: |
           python tools/MetadataWorker/build_worker.py --commit $env:GITHUB_SHA --mode $env:BUILD_MODE --output (Join-Path $env:RUNNER_TEMP 'wfas-worker-evidence')
           if ($LASTEXITCODE -ne 0) { throw 'Worker evidence failed' }
