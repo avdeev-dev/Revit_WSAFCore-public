@@ -1,0 +1,46 @@
+name: Hot Update Lite - Revit 2024 evidence
+on:
+  push:
+    branches: ['dev/hot-update-lite']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reflection-only:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: avdeev-dev/Revit_WSAFTools-public
+          ref: 4debf21c7bff3cc6e366b3aad2d400fb176d10a1
+          path: inputs/tools
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: avdeev-dev/Revit_PBCord-public
+          ref: bbca4aba0ad2ae06769eded0a2ec4435bc6d0282
+          path: inputs/pbcord
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Compile real Revit 2024 cores (no deployment)
+        shell: pwsh
+        run: |
+          dotnet build inputs/tools/src/Core/VKiPT.Utilities.Core.csproj -c Release -p:RevitVersion=2024 -p:DeployToRevit=false
+          if ($LASTEXITCODE -ne 0) { throw 'Tools compilation failed' }
+          dotnet build inputs/pbcord/PBCord.csproj -c Release -p:RevitVersion=2024 -p:DeployToRevit=false
+          if ($LASTEXITCODE -ne 0) { throw 'PBCord compilation failed' }
+      - name: Compile and test isolated reflection reader
+        shell: pwsh
+        run: |
+          dotnet build tools/LiteMetadataSmoke/LiteMetadataSmoke.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Lite compilation failed' }
+          & ./tools/LiteMetadataSmoke/bin/Release/net48/LiteMetadataSmoke.exe ./inputs/tools/src/Core/bin/Release/2024/VKiPT.Utilities.Core.dll ./inputs/pbcord/bin/Release/2024/PBCord.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Lite evidence failed' }

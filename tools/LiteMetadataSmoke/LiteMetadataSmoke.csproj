@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion><PlatformTarget>x64</PlatformTarget>
+    <DefineConstants>$(DefineConstants);WFAS_LITE_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../platform/optional/Metadata/LiteMetadata2024.cs" Link="LiteMetadata2024.cs" />
+    <Compile Include="../../platform/src/WFAS.HotUpdate/HotContractPolicy.cs" Link="HotContractPolicy.cs" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
