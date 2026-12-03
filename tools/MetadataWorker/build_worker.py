@@ -184,6 +184,23 @@ def build(commit, mode, destination):
         lock, pins = compile_snapshot(first, cache, lock, temp / "runtime-a", env, log)
         same_lock, same_pins = compile_snapshot(second, cache, lock, temp / "runtime-b", env, log)
         if lock != same_lock or pins != same_pins:
+            print("Reproducibility comparison: dependency locks " +
+                  ("equal" if lock == same_lock else "different"), flush=True)
+            for name in sorted(set(pins) | set(same_pins)):
+                left, right = pins.get(name), same_pins.get(name)
+                if left != right:
+                    # Only filenames, sizes, digests; never raw bytes, paths or private logs.
+                    a = (temp / "runtime-a" / name)
+                    b = (temp / "runtime-b" / name)
+                    print("DIFF " + name + " a=" + str(left) +
+                          " (" + str(a.stat().st_size if a.is_file() else 0) + " bytes)" +
+                          " b=" + str(right) +
+                          " (" + str(b.stat().st_size if b.is_file() else 0) + " bytes)", flush=True)
+                    if a.is_file() and b.is_file():
+                        data_a, data_b = a.read_bytes(), b.read_bytes()
+                        first_diff = next((i for i, (x, y) in enumerate(zip(data_a, data_b))
+                                           if x != y), min(len(data_a), len(data_b)))
+                        print("First differing byte offset: " + str(first_diff), flush=True)
             raise ValueError("Independent source paths produced different runtime bytes")
         review = dependency_report(first / LOCK, cache, env, log)
         shutil.copytree(temp / "runtime-a", destination / "runtime")
