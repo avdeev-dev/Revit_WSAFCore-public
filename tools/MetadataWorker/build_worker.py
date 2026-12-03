@@ -132,7 +132,11 @@ def compile_snapshot(root, cache, lock, output, env, log):
         raise ValueError("Locked restore changed dependency lock")
     if any(x in str(root) for x in ",=;"):
         raise ValueError("Build path contains MSBuild delimiters")
-    compiled = output.parent / (output.name + "-raw")
+    # Keep compiler outputs within the mapped source root; the two raw
+    # output paths must have the same logical name under PathMap.
+    compiled = root / "compiled"
+    if compiled.exists():
+        raise ValueError("Compiler output directory must be new")
     run(dotnet + ["build", "MetadataWorker.csproj", "-c", "Release", "--no-restore",
                   "--no-incremental", "-o", str(compiled), "-p:ContinuousIntegrationBuild=true",
                   "-p:PathMap=" + str(root) + "=/_/wfas"], project, env, log)
