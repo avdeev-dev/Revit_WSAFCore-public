@@ -72,6 +72,7 @@ static class Program
         Console.WriteLine("PASS "+count+" assertions; pure policy only, not runtime Revit acceptance.");
         PackageTests.Run();
         StorageTests.Run();
+        GitHubTests.Run().GetAwaiter().GetResult();
         return 0;
     }
 }
