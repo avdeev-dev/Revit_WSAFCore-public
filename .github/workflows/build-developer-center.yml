@@ -56,6 +56,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Portable packaging failed' }
           Compress-Archive -Path DeveloperCenter.cs,NativeBuild.cs,PublicPackageDiagnostics.cs,ReleaseChannel.cs,SignedReleaseManifest.cs,ToolsLoaderVersionPolicy.cs,MetadataWorkerPackage.cs,PublicSignedReceiver.cs,METADATA_WORKER.md,DeveloperCenter.ico,DeveloperCenter.manifest,BUILD_DEVELOPER_CENTER.bat,README_0.1.0.txt,VERSION.txt,../MetadataApproval -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
           Get-ChildItem $out -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content "$out/SHA256.txt"
+          foreach ($archive in Get-ChildItem $out -Filter '*.zip') {
+            $line = Get-Content "$out/SHA256.txt" | Where-Object { $_ -match [regex]::Escape($archive.Name) } | Select-Object -First 1
+            if (!$line) { throw "SHA256 entry missing: $($archive.Name)" }
+            $expected = ($line -split '\s+')[0].ToUpperInvariant()
+            $actual = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+            if ($expected -ne $actual) { throw "Archive SHA256 mismatch: $($archive.Name)" }
+          }
+          $portable = Get-ChildItem $out -Filter '*Portable*.zip' | Select-Object -First 1
+          if (!$portable) { throw 'Portable archive missing' }
+          $portableCheck = Join-Path $env:RUNNER_TEMP 'portable-check'
+          Expand-Archive -LiteralPath $portable.FullName -DestinationPath $portableCheck -Force
+          if (!(Get-ChildItem $portableCheck -Recurse -Filter 'WFAS_Developer_Center.exe')) { throw 'Portable Developer Center EXE missing' }
+          if (!(Get-ChildItem $portableCheck -Recurse -Filter 'MetadataApproval.exe')) { throw 'Portable MetadataApproval helper missing' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: WFAS-Developer-Center
