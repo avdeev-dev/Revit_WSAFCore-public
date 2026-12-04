@@ -1,0 +1,14 @@
+# WFAS Update 2.0 — development contract
+Status: alpha development, not released. Branch dev/update-2.0. Shared component version 2.0.0-alpha.1; product versions unchanged.
+
+User confirms corporate automatic DLL updates are permitted. Client uses approved DLLs only, no EXE or scripts, no external process. Direct GitHub access/allowlisting and any required signing still must be respected. Developer Center remains optional home/admin tooling. No Stable or release publication without final acceptance and owner approval.
+
+## Five blocks
+1. Common architecture, strict release identity, package verification, HTTPS GitHub release reader, stable per-product Bootstrap. Bootstrap picks an exact immutable version directory and delegates to Loader; changing Bootstrap itself requires separate one-time migration. Product-specific assembly names and pinned dependencies; no shared install dependency.
+2. In-process metadata validation of exact active core and candidate; safe-idle hot activation Tools/PBCord; full activation on next Revit startup from staged directory, no overwrite of loaded DLL. Calculations full-only. Atomic persisted state, lease, trial/acknowledgement, conservative failed-start recovery, safe rollback, cleanup. Keep active + previous accepted + one pending/trial. Soft 50 MiB per product/Revit year for managed versions, delete verified unreferenced unused folders only; never delete protected, in-use, unowned or unknown paths. Remove ZIP after successful staging if no recovery evidence depends on it. Preserve in-memory hot limits independently.
+3. Common Fluent update UI and CI/CD with GitHub Releases, explicitly separated Alpha/Stable, exact assets/digests, no token on workplace clients. CI rejects executable applications/scripts and unexpected paths.
+4. Separate integration branches Tools first, PBCord after without touching parallel acceptance, Calculations last. One initial closed-Revit migration, later routine full updates stage before restart.
+5. Matrix build/host smoke plus actual Windows/Revit acceptance for all four years, simultaneous products, sequential hot updates, full startup, failure recovery, process leases, disk limits, offline mode, permissions and archive validation.
+
+## Initial implementation
+WFAS.Update is a pure netstandard2.0 policy project. ReleaseIdentity and UpdatePolicy distinguish exact no-op, rejection, hot, next startup and Bootstrap migration; VersionState handles stage/trial/confirm/recovery and previously accepted rollback; StoragePolicy plans deletion conservatively. Hashes alone are not authenticity evidence. Booleans passed to these pure policies must be independently established by later adapters. No file mutation, network client, Bootstrap, metadata reader, product adapter, or actual Revit activation yet. Tests run synthetic cases on net48/net8/net10; passing does not establish Revit compatibility. Existing legacy Hot Update Simple and candidate branches are not changed.

@@ -1,0 +1,48 @@
+name: WFAS Update 2.0 policy
+on:
+  push:
+    branches: ['dev/update-2.0']
+    paths: ['platform/src/WFAS.Update/**', 'platform/tests/Update2Smoke/**', '.github/workflows/update-2-policy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - revit: 2024
+            tf: net48
+          - revit: 2025
+            tf: net8.0
+          - revit: 2026
+            tf: net8.0
+          - revit: 2027
+            tf: net10.0
+    name: Policy / Revit ${{ matrix.revit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build and run host-independent policy
+        shell: pwsh
+        run: |
+          dotnet build platform/tests/Update2Smoke/Update2Smoke.csproj -c Release -f '${{ matrix.tf }}'
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          $root = "platform/tests/Update2Smoke/bin/Release/${{ matrix.tf }}"
+          if ('${{ matrix.tf }}' -eq 'net48') { & "$root/Update2Smoke.exe" | Tee-Object -FilePath POLICY_REPORT.txt }
+          else { dotnet "$root/Update2Smoke.dll" | Tee-Object -FilePath POLICY_REPORT.txt }
+          if ($LASTEXITCODE -ne 0) { throw 'Policy test failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Update2-Policy-Revit${{ matrix.revit }}
+          path: POLICY_REPORT.txt
+          if-no-files-found: error

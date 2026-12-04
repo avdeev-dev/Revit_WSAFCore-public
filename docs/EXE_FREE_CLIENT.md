@@ -27,3 +27,7 @@ The in-Revit UI can detect a full update, download and verify the approved ZIP, 
 3. Integrate separately in Tools and PBCord with a bumped loader version and one-time full install; subsequent paired core-only tests must have exact same loader bytes. Calculations receives full-only EXE-free packaging.
 4. Verify no external process launch and no employee Git/SDK/credential dependency. Test CI all four Revit targets and actual corporate-policy Windows/Revit. Test full install/update/rollback with Revit closed.
 5. Promote to Stable only after manual acceptance and explicit owner approval. Existing candidate builds and the home/admin Developer Center remain independent. No working product code or release was changed by this document.
+
+## WFAS Update 2.0 — новая ветка
+
+[План и контракт](UPDATE_2.md) уточняет EXE-Free Client: пользователь подтвердил допустимость автоматического обновления DLL. Постоянный Bootstrap выбирает заранее проверенный версионный каталог при следующем запуске, без ручного копирования при штатном полном обновлении. Хранение: активная и предыдущая принятая версии, одно ожидающее обновление; мягкий лимит 50 MiB на продукт и год Revit. Первая миграция Bootstrap остаётся отдельной. На ветке `dev/update-2.0` начата реализация общего policy-модуля; действующие продуктовые ветки и релизы не изменены.
