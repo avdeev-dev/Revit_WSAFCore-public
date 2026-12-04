@@ -111,30 +111,39 @@ internal static class Program
     static void CompareLegacy(string worker,string product,byte[] loader,byte[] baseline,
         byte[] candidate,byte mode,object liteResult,string name)
     {
-        var start=new ProcessStartInfo(Path.GetFullPath(worker)){
-            UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,
-            RedirectStandardOutput=true,RedirectStandardError=true};
-        using(var p=Process.Start(start))
+        // File redirection avoids the framework Process.StandardInput text writer
+        // (its encoding/preamble is not part of the binary protocol).
+        string full=Path.GetFullPath(worker);
+        if(Path.GetFileName(full)!="WFAS.MetadataWorker.exe"||!File.Exists(full))
+            throw new InvalidDataException("Unexpected oracle executable.");
+        string directory=Path.GetDirectoryName(full);
+        string filename="request-"+Guid.NewGuid().ToString("N")+".bin";
+        string request=Path.Combine(directory,filename);
+        try
         {
-            var stdout=p.StandardOutput.ReadToEndAsync();
-            var stderr=p.StandardError.ReadToEndAsync();
-            var write=Task.Run(()=>{
-                using(var w=new BinaryWriter(p.StandardInput.BaseStream,Encoding.ASCII,false))
-                {
-                    w.Write(Encoding.ASCII.GetBytes("WFASPE1\n"));
-                    w.Write((byte)(product=="WFAS_Tools"?1:2));w.Write(mode);
-                    foreach(var bytes in new[]{loader,baseline,candidate})
-                    {w.Write(bytes.Length);w.Write(bytes);}
-                    w.Flush();
-                }
-            });
-            if(!p.WaitForExit(30000))
+            using(var w=new BinaryWriter(new FileStream(request,FileMode.CreateNew,FileAccess.Write,FileShare.None),Encoding.ASCII))
             {
-                p.Kill();
-                throw new TimeoutException("Legacy oracle timeout: "+name);
+                w.Write(Encoding.ASCII.GetBytes("WFASPE1\n"));
+                w.Write((byte)(product=="WFAS_Tools"?1:2));w.Write(mode);
+                foreach(var bytes in new[]{loader,baseline,candidate})
+                {w.Write(bytes.Length);w.Write(bytes);}
             }
-            if(!Task.WaitAll(new Task[]{write,stdout,stderr},5000))
-                throw new TimeoutException("Legacy oracle stream timeout: "+name);
+            // Only constant executable name and a generated ASCII filename enter cmd.
+            var start=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),
+                "/d /c WFAS.MetadataWorker.exe < "+filename){
+                WorkingDirectory=directory,UseShellExecute=false,CreateNoWindow=true,
+                RedirectStandardOutput=true,RedirectStandardError=true};
+            using(var p=Process.Start(start))
+            {
+                var stdout=p.StandardOutput.ReadToEndAsync();
+                var stderr=p.StandardError.ReadToEndAsync();
+                if(!p.WaitForExit(30000))
+                {
+                    p.Kill();
+                    throw new TimeoutException("Legacy oracle timeout: "+name);
+                }
+                if(!Task.WaitAll(new Task[]{stdout,stderr},5000))
+                    throw new TimeoutException("Legacy oracle stream timeout: "+name);
             string output=stdout.Result.TrimEnd('\r','\n'),error=stderr.Result.TrimEnd('\r','\n');
             if(liteResult==null)
             {
@@ -153,14 +162,42 @@ internal static class Program
                     throw new Exception("Legacy positive evidence mismatch: "+name);
             }
             Console.WriteLine("PASS: PEReader/Lite decision and evidence: "+name);
+            }
         }
+        finally {File.Delete(request);}
+    }
+
+
+    static void CheckVersions(Assembly a,Type t,object gate,string product,string loader,
+        byte[] loaderBytes,byte[] core,byte[] newer,string worker)
+    {
+        var oldVersion=Field<Version>(ReadEvidence(a,core),"Version");
+        var newVersion=Field<Version>(ReadEvidence(a,newer),"Version");
+        if(newVersion<=oldVersion||Sha(core)==Sha(newer))throw new Exception("Invalid newer fixture");
+        var upgrade=Require(t,gate,product,loader,core,newer,1);
+        CompareLegacy(worker,product,loaderBytes,core,newer,1,upgrade,"strictly newer core");
+        Reject(()=>Require(t,gate,product,loader,newer,core,1),"downgrade refused");
+        CompareLegacy(worker,product,loaderBytes,newer,core,1,null,"downgrade refused");
+        var rollback=Require(t,gate,product,loader,newer,core,2);
+        CompareLegacy(worker,product,loaderBytes,newer,core,2,rollback,"rollback compatibility");
+        // Same assembly identity, different exact bytes. No execution of either image.
+        var overlay=core.Concat(new byte[]{0x57,0x46,0x41,0x53}).ToArray();
+        var first=ReadEvidence(a,core);
+        var second=ReadEvidence(a,overlay);
+        if(Field<Version>(first,"Version")!=Field<Version>(second,"Version")||
+            Field<string>(first,"Identity")!=Field<string>(second,"Identity")||
+            Sha(core)==Sha(overlay))throw new Exception("Invalid byte identity fixture");
+        var fresh=Require(t,gate,product,loader,core,overlay,2);
+        CompareLegacy(worker,product,loaderBytes,core,overlay,2,fresh,"same identity different bytes");
+        var original=Require(t,gate,product,loader,core,core,2);
+        CompareLegacy(worker,product,loaderBytes,core,core,2,original,"fresh evidence after different bytes");
     }
 
     static int Main(string[] args)
     {
         try
         {
-            if(args.Length!=4)throw new ArgumentException("loader core product legacy-worker");
+            if(args.Length!=5)throw new ArgumentException("loader core product legacy-worker newer-core");
             string loader=Path.GetFullPath(args[0]),product=args[2];
             var core=File.ReadAllBytes(args[1]);
             string worker=Path.GetFullPath(args[3]);
@@ -182,6 +219,7 @@ internal static class Program
             if(recovered==null)throw new Exception("Gate did not recover after rejection");
             Console.WriteLine("PASS: recovery after malformed candidate");
             CheckMutations(a,t,gate,product,loader,core,worker,loaderBytes);
+            CheckVersions(a,t,gate,product,loader,loaderBytes,core,File.ReadAllBytes(args[4]),worker);
             if(AppDomain.CurrentDomain.ReflectionOnlyGetAssemblies().Any(x=>x.GetName().Name=="VKiPT.Utilities.Core"||x.GetName().Name=="PBCord"))
                 throw new Exception("Candidate reflection-context leak");
             Console.WriteLine("PASS: no candidate reflection-context leak");
