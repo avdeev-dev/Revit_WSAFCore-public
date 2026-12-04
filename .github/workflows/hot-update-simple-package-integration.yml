@@ -124,10 +124,9 @@ jobs:
       - name: Run Developer Center full package validator
         shell: pwsh
         run: |
-          $marker = Join-Path $env:RUNNER_TEMP 'package-check.pass'
-          Remove-Item $marker -ErrorAction SilentlyContinue
-          & ./core/tools/DeveloperCenter/WFAS_Developer_Center.exe --package-check $env:PRODUCT $env:REVIT_YEAR $env:NEXT_VERSION $env:WFAS_PACKAGE $env:WFAS_PACKAGE_HASH $marker
-          if (!(Test-Path $marker)) { throw 'Developer Center did not produce package-check pass evidence' }
+          $validationOutput = & ./core/tools/DeveloperCenter/WFAS_Developer_Center.exe --package-check $env:PRODUCT $env:REVIT_YEAR $env:NEXT_VERSION $env:WFAS_PACKAGE $env:WFAS_PACKAGE_HASH $env:RUNNER_TEMP/package-check.pass 2>&1
+          $validationOutput | Write-Host
+          if (($validationOutput -join [Environment]::NewLine) -notmatch 'PASS: Developer Center full package validation') { throw 'Developer Center rejected the full package' }
       - name: Create local PEReader receipt and verify exact runtime bytes
         shell: pwsh
         run: |
