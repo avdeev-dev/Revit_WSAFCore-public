@@ -136,6 +136,28 @@ static class BootstrapTests
                 Check(s.Active.Equals(a.Identity)&&s.Previous==null&&s.BlockedKeys.Contains(b.Identity.Key),"damaged active quarantined not retained for rollback");
                 Reject(()=>tx.Stage(b,Channel.Alpha,true,false),"damaged active cannot automatically restage");
             }
+            // Count even unknown and partial files; never remove them to satisfy quota.
+            string usageRoot=Path.Combine(root,"usage");
+            var usageStore=Store(usageRoot);
+            using(var tx=usageStore.Open()){
+                tx.Initialize(a,true);
+                var initial=tx.MeasureStorage();
+                Check(initial.Complete&&initial.WithinSoftLimit&&initial.MeasuredBytes>0,"initial complete storage measurement");
+                string productRoot=Path.Combine(usageRoot,"WFAS_Tools","2024");
+                string partial=Path.Combine(productRoot,"Versions","staging-abandoned");
+                Directory.CreateDirectory(partial);
+                string unknown=Path.Combine(partial,"unknown.bin");
+                using(var f=File.Create(unknown))f.SetLength(CleanupPlan.SoftLimitBytes-initial.MeasuredBytes);
+                var exact=tx.MeasureStorage();
+                Check(exact.Complete&&exact.WithinSoftLimit&&exact.MeasuredBytes==CleanupPlan.SoftLimitBytes,"exact 50 MiB accepted");
+                using(var f=File.OpenWrite(unknown))f.SetLength(f.Length+1);
+                var excess=tx.MeasureStorage();
+                Check(excess.Complete&&excess.OverSoftLimit&&!excess.WithinSoftLimit,"one byte over quota detected");
+                tx.Cleanup();
+                Check(File.Exists(unknown)&&tx.MeasureStorage().OverSoftLimit,"unknown partial file retained above quota");
+                File.Delete(unknown);Directory.Delete(partial);
+                Check(tx.MeasureStorage().WithinSoftLimit,"measurement returns below quota after removal");
+            }
             Console.WriteLine("PASS "+count+" bootstrap startup/recovery assertions; actual child process crash, no Revit assembly load.");
         }finally{if(Directory.Exists(root))Directory.Delete(root,true);}
     }
