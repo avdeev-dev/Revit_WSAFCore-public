@@ -124,11 +124,10 @@ jobs:
       - name: Run Developer Center full package validator
         shell: pwsh
         run: |
-          $marker = Join-Path $env:GITHUB_WORKSPACE 'core/tools/DeveloperCenter/package-check.pass'
-          Remove-Item $marker -ErrorAction SilentlyContinue
-          & ./core/tools/DeveloperCenter/WFAS_Developer_Center.exe --package-check $env:PRODUCT $env:REVIT_YEAR $env:NEXT_VERSION $env:WFAS_PACKAGE $env:WFAS_PACKAGE_HASH
-          if (!(Test-Path $marker)) { throw 'Developer Center did not write package-check pass evidence' }
-          Remove-Item $marker
+          $arguments = @('--package-check',$env:PRODUCT,$env:REVIT_YEAR,$env:NEXT_VERSION,$env:WFAS_PACKAGE,$env:WFAS_PACKAGE_HASH)
+          $process = Start-Process -FilePath (Join-Path $env:GITHUB_WORKSPACE 'core/tools/DeveloperCenter/WFAS_Developer_Center.exe') -ArgumentList $arguments -Wait -PassThru
+          Write-Host ("Developer Center package-check exit: " + $process.ExitCode)
+          if ($process.ExitCode -ne 0) { throw 'Developer Center rejected the full package' }
       - name: Create local PEReader receipt and verify exact runtime bytes
         shell: pwsh
         run: |
