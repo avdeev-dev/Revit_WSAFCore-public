@@ -20,6 +20,7 @@ GitHub Actions: platform-tests, Developer Center standalone/Portable (в Portabl
 - [Разработка](docs/DEVELOPMENT.md)
 - [Дорожная карта](docs/ROADMAP.md)
 - [Hot Update Simple](docs/HOT_UPDATE_SIMPLE.md)
+- [EXE-Free Client — новая архитектурная цель](docs/EXE_FREE_CLIENT.md)
 - [Public Distribution](docs/PUBLIC_DISTRIBUTION.md)
 - [Preflight распространения](docs/PUBLIC_PREFLIGHT.md)
 - [Безопасность](SECURITY.md)

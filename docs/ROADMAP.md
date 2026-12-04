@@ -54,3 +54,15 @@
 - [ ] Approve PBCord main promotion (draft PR #1) and produce official main-channel build before live hot activation. No Stable release or tags.
 - [ ] Complete dedicated real-pair external PEReader and package-validator run 47386002091; record final result.
 - [ ] Complete user workstation and live Revit acceptance (begin with Tools).
+
+## Следующая архитектурная цель — EXE-Free Client
+
+- [x] Согласовано направление: Developer Center дома, на работе только Revit и разрешённые DLL; GitHub — сборка и источник релизов.
+- [ ] Согласовать с IT автоматическую загрузку обновлений и допустимые источники.
+- [ ] Реализовать версионированный EXE-free контракт пакетов и проверку каналов.
+- [ ] Реализовать общий in-process updater и проверку метаданных для Revit 2024–2027.
+- [ ] Отдельно внедрить в Tools/PBCord; Calculations — полная установка без EXE.
+- [ ] Проверить горячую активацию, откат и полное обновление при закрытом Revit.
+- [ ] Пройти корпоративную Windows/Revit приёмку перед Stable.
+
+См. [EXE-Free Client](EXE_FREE_CLIENT.md). Предыдущие результаты CI относятся к прежнему пути, а не к новой реализации.

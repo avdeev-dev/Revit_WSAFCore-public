@@ -45,3 +45,7 @@ SHA256 подтверждает целостность архива и его ф
 ## PBCord Hot Update provenance boundary — Developer Center 0.6.6
 
 A locally imported PBCord ZIP is a full-install candidate only. It must not be relabelled as a `main` package or enter the hot-update queue. PBCord hot queue publication requires a successful workflow run whose branch, commit SHA and version are revalidated immediately before publication. The product loader's existing `WFAS-SIMPLE-1` contract accepts only the `main` channel. This keeps local candidate/dev packages separate from the main-channel update contract.
+
+## EXE-Free Client — согласованное направление 2026-12-04
+
+[Новый стандарт](EXE_FREE_CLIENT.md): Developer Center и MetadataApproval.exe остаются необязательными домашними/административными средствами. Рабочий клиент использует разрешённые DLL и GitHub Releases без отдельных EXE, скриптов, Git или SDK. Горячая проверка переносится в согласованный in-process компонент с сохранением проверок совместимости и отката; замена загрузчика требует закрытия Revit и разрешённого копирования или IT-развёртывания. Предыдущая реализация внешней квитанции остаётся исторической кандидатной линией до отдельной миграции. Новый путь ещё не реализован и не принят в Revit.

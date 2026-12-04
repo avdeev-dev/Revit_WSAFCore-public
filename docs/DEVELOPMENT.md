@@ -36,3 +36,7 @@
 ## Distribution bundle completion — 2026-12-04
 
 The unified candidate distribution workflow completed 21/21 jobs successfully. The bundle includes Developer Center 0.6.6 Portable/Source, all 12 current product/year ZIPs, validation/build reports, manifest and SHA256 sums. Artifact: [15856390651](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47362546408/artifacts/15856390651). SHA256: `58E136595FF2D0CAA1945492D870E20349C7B8592486AEA7FD2F5EAB3DC276AD`. External PEReader receipt matrix passed 8/8 in run `47362546447`. Remaining acceptance is on a separate clean Windows 10/11 workstation and in live Revit; Stable is not published.
+
+## EXE-Free Client — согласованное направление 2026-12-04
+
+[Новый стандарт](EXE_FREE_CLIENT.md): Developer Center и MetadataApproval.exe остаются необязательными домашними/административными средствами. Рабочий клиент использует разрешённые DLL и GitHub Releases без отдельных EXE, скриптов, Git или SDK. Горячая проверка переносится в согласованный in-process компонент с сохранением проверок совместимости и отката; замена загрузчика требует закрытия Revit и разрешённого копирования или IT-развёртывания. Предыдущая реализация внешней квитанции остаётся исторической кандидатной линией до отдельной миграции. Новый путь ещё не реализован и не принят в Revit.

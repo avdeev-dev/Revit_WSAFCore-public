@@ -1,0 +1,29 @@
+# WFAS Distribution — EXE-Free Client
+
+Status: accepted architectural direction, implementation and live acceptance pending. 2026-12-04.
+
+## Scope and corporate policy
+
+The workplace client must not require WFAS executable applications, installers, shell scripts, Git, GH CLI, SDK, or a separate updater process. Revit add-in DLLs are allowed by the user-reported corporate policy. Obtain IT confirmation of direct GitHub access and dynamic updates of approved DLLs, including any signing or allowlisting requirements. Do not bypass application control or download restrictions; use an IT-approved internal mirror if necessary. Developer Center and its external metadata helper remain optional home/admin tools, never dependencies of the client.
+
+## Release and channels
+
+GitHub Actions builds and tests four Revit targets. GitHub Releases (not expiring Actions artifacts) are the intended client distribution surface. Only explicit owner-approved versions may be published to the employee Stable channel. Alpha is an explicit administrator/test preference; existing product-specific main/Alpha/Stable contracts are preserved until reviewed migration. No token or write credential on employee computers. Public release reads over HTTPS use fixed repository/asset identities; no arbitrary URLs or downloaded executable launch. Distinguish prerelease and stable explicitly. Preserve product independence and separate release versions.
+
+Each client ZIP contains allowlisted DLLs (including pinned necessary dependencies, where approved), addin manifest and nonexecutable data/checksum files only. Reject EXE, scripts, MSI, nested packages and unexpected file types or paths. CI tests inner and outer SHA256, identity, target Revit, loader and core versions, exact bytes, direct references and ABI/contract. SHA256 alone is integrity, not publisher identity; enforce IT-required authenticity controls. Do not release candidate builds to employees.
+
+## Hot update
+
+Existing loaders require an external approval receipt on the current candidate path; removing the EXE alone is not sufficient. Implement a versioned, in-process, product-pinned update component for WFAS_Tools and PBCord. Keep downloads and hashing off the Revit API thread; activation only at safe idle with no conflicting transaction or open product operation. Retain single-writer/session protection, bounded downloads, previous accepted bytes, acknowledgements and safe rollback/recovery. Check actual active core and exact loader bytes, not only installed disk core or version number. Inspect candidate metadata without executing it. Reuse proven metadata policy; evaluate isolated .NET Framework 4.8 dependencies for 2024 and .NET 8/10 for 2025–2027. CI prevalidation does not replace local session compatibility checks. Never fabricate or relabel an external receipt. Fail closed on missing provenance, wrong year, changed loader/dependencies/contract, denied policy or incompatible metadata. No Revit restart for approved compatible core-only updates. First loader migration requires a closed-Revit full installation. Legacy queues and receipt formats must be tested or rejected without unsafe activation. No Hot Update for Calculations in initial scope.
+
+## Full update
+
+The in-Revit UI can detect a full update, download and verify the approved ZIP, and tell the user to close Revit. First installation or replacement of loader/locked DLLs uses manual file copy with Revit closed, or existing IT-approved deployment infrastructure. No helper EXE, BAT, PowerShell, scheduled task or attempt to overwrite a loaded loader. After restart, show effective version and verify installation. Retain a local last-known-good package for recovery. Do not imply that a running Revit process can complete replacement of its own loaded loader after exit.
+
+## Acceptance sequence
+
+1. Define versioned release asset manifest and channel/approval rules, test EXE-free package allowlist and downloads.
+2. Implement shared source-level update component; test .NET Framework 4.8/.NET 8/.NET 10, dependency isolation, failure paths, network unavailability, rollback and restart.
+3. Integrate separately in Tools and PBCord with a bumped loader version and one-time full install; subsequent paired core-only tests must have exact same loader bytes. Calculations receives full-only EXE-free packaging.
+4. Verify no external process launch and no employee Git/SDK/credential dependency. Test CI all four Revit targets and actual corporate-policy Windows/Revit. Test full install/update/rollback with Revit closed.
+5. Promote to Stable only after manual acceptance and explicit owner approval. Existing candidate builds and the home/admin Developer Center remain independent. No working product code or release was changed by this document.
