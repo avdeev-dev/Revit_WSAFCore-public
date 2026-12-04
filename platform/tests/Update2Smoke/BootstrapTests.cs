@@ -158,6 +158,32 @@ static class BootstrapTests
                 File.Delete(unknown);Directory.Delete(partial);
                 Check(tx.MeasureStorage().WithinSoftLimit,"measurement returns below quota after removal");
             }
+            // Explicit channel switch preserves accepted baseline until acknowledgement.
+            var switchStore=Store(Path.Combine(root,"switch"));
+            var stable=Package(1,2,Channel.Stable);var alpha=Package(2,2,Channel.Alpha);
+            using(var tx=switchStore.Open()){
+                tx.Initialize(stable,true);
+                Reject(()=>tx.StageChannelSwitch(alpha,true,false),"channel switch requires explicit approval");
+                tx.StageChannelSwitch(alpha,true,true);
+                Check(tx.ReadState().PendingKind==UpdateKind.ChannelSwitch,"channel switch persisted");
+                Reject(()=>tx.BeginTrial(alpha.Identity,Channel.Alpha,true,true,false,true),"channel switch cannot hot activate");
+            }
+            using(var unchanged=new BootstrapCoordinator(switchStore,Channel.Stable,stable.Identity.BootstrapHash,(id,p)=>true).Prepare())
+                Check(unchanged.Selected.Equals(stable.Identity),"legacy startup never switches channel");
+            using(var trial=new BootstrapCoordinator(switchStore,Channel.Stable,stable.Identity.BootstrapHash,(id,p)=>true,true).Prepare()){
+                Check(trial.Selected.Equals(alpha.Identity)&&trial.Mode==StartupMode.Trial,"explicit alpha startup trial");
+                trial.ConfirmInitialized(alpha.Identity);
+            }
+            using(var tx=switchStore.Open()){
+                Check(tx.ReadState().Active.Equals(alpha.Identity)&&tx.ReadState().Previous.Equals(stable.Identity),"accepted alpha retains stable backup");
+                tx.StageChannelSwitch(stable,true,true);
+            }
+            using(var trial=new BootstrapCoordinator(switchStore,Channel.Alpha,alpha.Identity.BootstrapHash,(id,p)=>true,true).Prepare()){
+                Check(trial.Selected.Equals(stable.Identity),"explicit lower stable version allowed on restart");
+                trial.ReportFailure();
+            }
+            using(var recovered=new BootstrapCoordinator(switchStore,Channel.Alpha,alpha.Identity.BootstrapHash,(id,p)=>true,true).Prepare())
+                Check(recovered.Selected.Equals(alpha.Identity),"failed channel trial restores original accepted channel");
             Console.WriteLine("PASS "+count+" bootstrap startup/recovery assertions; actual child process crash, no Revit assembly load.");
         }finally{if(Directory.Exists(root))Directory.Delete(root,true);}
     }
