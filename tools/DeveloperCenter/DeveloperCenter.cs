@@ -1082,7 +1082,7 @@ partial class Center : Window {
  static string PbActiveCorePath(string root,string installed){
    foreach(string name in new[]{"active.txt","active.txt.bak"}){
     string pointer=Path.Combine(root,name);SafePath(pointer);if(!File.Exists(pointer))continue;
-    var rows=File.ReadAllLines(pointer);Guid id;
+    var rows=File.ReadAllLines(pointer);Guid id=Guid.Empty;
     Need((rows.Length==2||(rows.Length==3&&rows[2]=="selected")||rows.Length==5)&&Guid.TryParseExact(rows[0],"N",out id),"Некорректный активный указатель PBCord");
     string candidate=Path.Combine(root,id.ToString("N"),"PBCord.dll");SafePath(candidate);Need(File.Exists(candidate),"Не найден активный PBCord.dll");
     string hash;using(var sha=SHA256.Create())using(var input=File.OpenRead(candidate))hash=Convert.ToBase64String(sha.ComputeHash(input));
@@ -1114,7 +1114,7 @@ partial class Center : Window {
    CreateSimpleApproval("PBCord",y,"main",id,packageCopy,installed,activeCore,candidate,root);
    string core=Path.Combine(job,"PBCord.dll");File.Copy(candidate,core,false);
    Directory.Delete(stage,true);
-   PublishPbPointer(root,id,core,Hash(packageCopy),v,"main");
+   PublishPbPointer(root,id,core,Hash(packageCopy).ToUpperInvariant(),v,"main");
    published=true;
    Log("PBCord: WFAS-SIMPLE-1 запрос горячего обновления "+v+" / "+y+"; ID "+id+". Ожидается подтверждение Revit.");
    }finally{if(!published&&Directory.Exists(job))Directory.Delete(job,true);}
