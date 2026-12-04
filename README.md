@@ -6,7 +6,7 @@
 - [WFAS Calculations](https://github.com/avdeev-dev/Revit_WSAFCalculations-public)
 - [PBCord](https://github.com/avdeev-dev/Revit_PBCord-public)
 
-Компоненты: platform (общая архитектура и тесты), tools/MetadataWorker, tools/DeveloperCenter, tools/PluginInstaller. Продукты имеют собственные версии и не требуют установки друг друга. Developer Center предназначен для разработчика, Installer — для обычной установки пакетов при закрытом Revit.
+Компоненты: platform (общая архитектура и тесты), tools/DeveloperCenter, tools/MetadataApproval и tools/PluginInstaller. Исходники tools/MetadataWorker сохранены отдельно как legacy-материал; они не входят в Hot Update Simple, сборку Developer Center или продуктовые пакеты. Продукты имеют собственные версии и не требуют установки друг друга. Developer Center предназначен для разработчика, Installer — для обычной установки пакетов при закрытом Revit.
 
 ## Сборки
 

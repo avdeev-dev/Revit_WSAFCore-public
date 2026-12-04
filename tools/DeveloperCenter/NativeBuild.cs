@@ -88,24 +88,9 @@ partial class Center {
          CopyFileTo(legacyPermissions,Path.Combine(stage,ProductFolders[p],"permissions.json"));
        }
      }
-     // Use the shared compiled policy, and require the exact matching product
-     // policy source before attaching. No Python required for Worker staging.
-     if(p!=1&&y=="2024"){
-       string policyPath=Path.Combine(src,p==0?@"src\Shared\MetadataWorkerPackage.cs":@"src\Loader\PublicUpdate\MetadataWorkerPackage.cs");
-       Need(File.Exists(policyPath),"Missing product Worker policy");
-       string policy=File.ReadAllText(policyPath);
-       string pinName=p==0?"Tools2024Pins":"PBCord2024Pins";
-       var matches=Regex.Matches(policy,@"\bconst\s+string\s+"+pinName+@"\s*=\s*""([^""]*)""\s*;");
-       var pins=WFAS.HotUpdate.MetadataWorkerPackage.Approved(ProjectIds[p],y);
-       string expected=String.Concat(pins.OrderBy(x=>x.Key,StringComparer.Ordinal).Select(x=>x.Value+"|"+x.Key+@"\n"));
-       Need(matches.Count==1&&matches[0].Groups[1].Value==expected,"Product and Developer Center Worker policy differ");
-       string runtime=Read("WORKER_RUNTIME_2024","");
-       Need(!string.IsNullOrWhiteSpace(runtime),"Specify reviewed WORKER_RUNTIME_2024 before packaging");
-       WFAS.HotUpdate.MetadataWorkerPackage.AttachReviewedRuntime(stage,runtime,ProjectIds[p],y);
-     }
-     if(WorkerTargets(p,y).Length>0)
-       Need(WorkerFiles(stage,p,y).Length>0,"Approved MetadataWorker missing from native build");
-     File.AppendAllText(report,"WorkerState="+(p==1||y!="2024"?"not-applicable":WorkerFiles(stage,p,y).Length==0?"legacy-review-only":"approved-closure")+Environment.NewLine+"PublicReleaseApproved=false"+Environment.NewLine);
+     // Hot Update Simple performs PEReader approval outside Revit; no MetadataWorker is staged or required.
+     string workerState=(p==0||p==2)?"simple-external-approval":"not-applicable";
+     File.AppendAllText(report,"WorkerState="+workerState+Environment.NewLine+"PublicReleaseApproved=false"+Environment.NewLine);
      WriteNativeManifest(stage);
      CheckPackage(stage,p,y,v);
      if(toolsPinned){

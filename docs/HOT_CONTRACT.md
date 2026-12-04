@@ -33,3 +33,8 @@ MetadataWorkerPackage is the common bounded ZIP/directory closure verifier. Appr
 
 ## Common packaging source-of-truth
 The independently reviewed product-specific ASCII pin tables are source literals in MetadataWorkerPackage.cs. The common Python staging helper reads the same literals that C# consumers compile. No runtime-local pin file or separate configurable trust root. Empty tables mean review-only legacy builds may be produced, but approved-worker packaging fails closed. Product build scripts attach the exact closure before SHA256SUMS.txt; Revit 2025–2027 and Calculations never include it. No pins accepted or binary built yet.
+
+
+## Hot Update Simple — current preferred migration path (2026-12-04)
+
+For WFAS_Tools and PBCord, the Simple candidate supersedes the legacy MetadataWorker process candidate. Developer Center invokes the self-contained external MetadataApproval PEReader helper, validates the exact package/loader/baseline/candidate bytes and writes a local WFAS-SIMPLE-1 receipt. No MetadataWorker process, runtime closure or product-package Worker files are required. The old `tools/MetadataWorker` source remains separate as legacy reference material only; it is not compiled into Developer Center or included in its Portable/source packages. Legacy installed Worker folders and legacy snapshot entries are left untouched so the migration does not mutate prior installations. Calculations remains full-install only.

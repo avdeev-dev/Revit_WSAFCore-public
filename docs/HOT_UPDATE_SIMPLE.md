@@ -14,7 +14,9 @@ The first migration package changes the Loader version and therefore requires a 
 
 ## Current candidate implementation
 
-- Developer Center candidate 0.6.4 includes the self-contained runtime/MetadataApproval/MetadataApproval.exe helper, local receipt creation, exact baseline copy and queue publication.
+- Developer Center candidate 0.6.5 removes the Developer Center's compile, packaging and install-time dependencies on MetadataWorker. It retains the self-contained runtime/MetadataApproval/MetadataApproval.exe PEReader helper, local WFAS-SIMPLE-1 receipt creation, exact baseline copy and queue publication.
+- Developer Center's package allowlist rejects MetadataWorker entries. Legacy Worker directories already present in installations are deliberately left untouched; old backup snapshots containing the exact legacy Worker filenames remain readable, but new snapshots no longer manage those files.
+- Native Developer Center builds now report WorkerState=simple-external-approval for WFAS_Tools and PBCord, and not-applicable for WFAS_Calculations. No WORKER_RUNTIME_2024 setting or Worker source is required.
 - WFAS_Tools candidate 4.5.13 / Loader 4.5.13 uses the four-line request (id, archive hash, version, channel), validates the receipt in CoreLoader.InstallQueuedSimpleCompatible, and keeps legacy three-line requests on the old fallback.
 - PBCord candidate 0.7.2 / Loader 0.7.1 uses the five-line request (id, core hash, archive hash, version, channel), stores baseline.dll and receipt, verifies them on queue consumption and restart recovery, and preserves rollback to previously accepted in-session entries. Rollback to the installed baseline clears the active pointer.
 - WFAS_Calculations remains independent at 0.6.6; no Worker migration is required there.
@@ -40,3 +42,8 @@ The post-migration receipt smoke matrix is being rerun against the actual candid
 5. Perform manual Revit acceptance for hot update, rollback, restart recovery and legacy queue rejection on supported Revit versions.
 
 Until these gates pass, do not merge to main/Alpha/Stable, publish a release or claim full migration completion.
+
+
+## Developer Center 0.6.5 migration checkpoint — 2026-12-04
+
+The Developer Center migration removes the legacy MetadataWorker package policy from its source, compiler inputs, package diagnostics, native build procedure and Portable/source archives. The external MetadataApproval PEReader helper remains the sole offline approval mechanism for Hot Update Simple. Legacy Worker source under `tools/MetadataWorker` is retained outside Developer Center as historical/optional source; it is not a dependency of the new route. Existing installed Worker folders are not deleted or overwritten by the new managed-file operations. The 12 product ZIP archives for Tools 4.5.13, PBCord 0.7.2 and Calculations 0.6.6 were reported as built and checked for outer/inner SHA256 and Worker absence; this does not replace Developer Center's own full-package validation, clean-Windows installation or manual Revit acceptance.

@@ -210,7 +210,6 @@ partial class Center : Window {
    Need(!LegacyToolsPackage(stage),"Для тестовой миграции выберите пакет без старых конфигураций");
    foreach(string rel in ManagedFiles[0].Where(x=>x.EndsWith(".dll",StringComparison.Ordinal)))
      Need(FileVersionInfo.GetVersionInfo(Path.Combine(stage,rel)).ProductName=="VKiPT Utilities Revit "+y,"Неверная версия Revit в метаданных DLL");
-   if(y=="2024")Need(WorkerFiles(stage,0,y).Length==8,"Требуется проверенный комплект MetadataWorker для Revit 2024");
  }
  bool IsReviewedToolsImport(){
    var a=reviewedToolsImport;
@@ -759,6 +758,20 @@ partial class Center : Window {
      WriteManaged(live,"test.txt",src);Need(Hash(src)==Hash(Path.Combine(live,"test.txt")),"File replace");
      WriteManaged(live,"test.txt",null);Need(!File.Exists(Path.Combine(live,"test.txt")),"File remove");
 
+     string oldSnapshot=Path.Combine(root,"old-snapshot");Directory.CreateDirectory(oldSnapshot);
+     var oldRows=new List<string>();foreach(string rel in InstallFiles(0,"2024"))oldRows.Add("-|"+rel);
+     string oldWorker=@"VKiPT_Utilities\MetadataWorker\WFAS.MetadataWorker.exe";
+     string oldWorkerFile=Path.Combine(oldSnapshot,oldWorker);Directory.CreateDirectory(Path.GetDirectoryName(oldWorkerFile));File.WriteAllText(oldWorkerFile,"legacy worker");
+     oldRows.Add(Hash(oldWorkerFile)+"|"+oldWorker);File.WriteAllLines(Path.Combine(oldSnapshot,"snapshot.txt"),oldRows,Encoding.UTF8);
+     var oldRestore=ReadSnapshot(0,"2024",oldSnapshot);
+     Need(oldRestore.Count==InstallFiles(0,"2024").Length&&!oldRestore.ContainsKey(oldWorker),"Legacy Worker snapshot compatibility");
+
+     string workerZip=Path.Combine(root,"legacy-worker.zip");
+     using(var z=System.IO.Compression.ZipFile.Open(workerZip,System.IO.Compression.ZipArchiveMode.Create))
+       using(var w=new StreamWriter(z.CreateEntry("VKiPT_Utilities/MetadataWorker/WFAS.MetadataWorker.exe").Open()))w.Write("legacy");
+     bool workerBlocked=false;try{ExtractChecked(workerZip,Path.Combine(root,"worker-extract"),product:0,revitYear:"2024");}catch(InvalidOperationException){workerBlocked=true;}
+     Need(workerBlocked,"New package must reject MetadataWorker");
+
      string share=Path.Combine(root,"All_Release"),fixtures=Path.Combine(root,"fixtures");Directory.CreateDirectory(share);Directory.CreateDirectory(fixtures);
      var sources=new Dictionary<string,string>();foreach(string y in Years){string file=Path.Combine(fixtures,"PBCord_v0.5.0_Revit"+y+".zip");File.WriteAllText(file,"fixture "+y);sources.Add(y,file);}
      string published=PublishApprovedFolder(share,2,"0.5.0",sources);
@@ -865,10 +878,12 @@ partial class Center : Window {
  static string NormalizeEntry(string name){return name.Replace('/','\\');}
  static void ExtractChecked(string zip,string dir,int maxFiles=200,long maxBytes=250L*1024*1024,int product=-1,string revitYear=null){
    using(var z=System.IO.Compression.ZipFile.OpenRead(zip)){
-     if(product>=0)WFAS.HotUpdate.MetadataWorkerPackage.VerifyArchive(z,ProjectIds[product],revitYear,WFAS.HotUpdate.MetadataWorkerPackage.Approved(ProjectIds[product],revitYear));
      long total=0;var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
      foreach(var e in z.Entries){
-       string n=NormalizeEntry(e.FullName);if(n.EndsWith("\\"))continue;
+       string n=NormalizeEntry(e.FullName);
+       Need(!Regex.IsMatch(n,@"(?:^|\\)MetadataWorker(?:\\|$)",RegexOptions.IgnoreCase),
+         "Пакеты с MetadataWorker не поддерживаются новым механизмом Hot Update Simple.");
+       if(n.EndsWith("\\"))continue;
        Need(n.Length>0&&n.Split('\\').All(a=>a.Length>0&&a!="."&&a!=".."&&a.IndexOfAny(Path.GetInvalidFileNameChars())<0&&!a.EndsWith(".")&&!a.EndsWith(" "))&&!Path.IsPathRooted(n)&&seen.Add(n),"Недопустимый путь ZIP: "+n);
        Need(e.Length>=0&&e.Length<=100*1024*1024,"Слишком большой файл ZIP");total+=e.Length;Need(total<=maxBytes&&seen.Count<=maxFiles,"Превышен лимит пакета");
        string dest=Path.Combine(dir,n);Need(SameOrChild(dest,dir),"Выход за пределы папки");Directory.CreateDirectory(Path.GetDirectoryName(dest));using(var o=new FileStream(dest,FileMode.CreateNew))using(var input=e.Open()){byte[] buffer=new byte[81920];long count=0;int nread;while((nread=input.Read(buffer,0,buffer.Length))>0){Need(nread<=e.Length-count,"Размер ZIP изменён");o.Write(buffer,0,nread);count+=nread;}Need(count==e.Length,"Неполная запись ZIP");}
@@ -889,8 +904,6 @@ partial class Center : Window {
  }
  static void CheckPackage(string dir,int p,string y,string v){
    var expected=new HashSet<string>(p==0?ToolsPackageFiles(dir):ManagedFiles[p].Concat(p==1?new[]{"INSTALL.bat","revit_version.txt"}:new string[0]),StringComparer.OrdinalIgnoreCase);
-   var worker=WorkerFiles(dir,p,y);Need(worker.Length==0||p!=0||!LegacyToolsPackage(dir),"MetadataWorker не совместим с устаревшими конфигурациями пакета");
-   expected.UnionWith(worker);
    string pdb=@"VKiPT_Utilities\VKiPT.Utilities.Core.pdb";if(p==0&&File.Exists(Path.Combine(dir,pdb)))expected.Add(pdb);
    var files=new HashSet<string>(expected,StringComparer.OrdinalIgnoreCase);files.Add("SHA256SUMS.txt");
    foreach(string path in Directory.GetFiles(dir,"*",SearchOption.AllDirectories))Need(files.Remove(path.Substring(dir.Length+1)),"Неожиданный файл пакета: "+path);
@@ -941,19 +954,17 @@ partial class Center : Window {
  }
  // Durable backup of exactly the managed files; other add-ins and settings are untouched.
  static string BackupRoot(int p,string y){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WFAS_Developer_Center","backups",y,ProductFolders[p]);}
- static string[] WorkerFiles(string root,int p,string y){
-   return WFAS.HotUpdate.MetadataWorkerPackage.VerifyDirectory(root,ProjectIds[p],y,WFAS.HotUpdate.MetadataWorkerPackage.Approved(ProjectIds[p],y)).Select(NormalizeEntry).ToArray();
- }
- static string[] WorkerTargets(int p,string y){
-   return WFAS.HotUpdate.MetadataWorkerPackage.Paths(ProjectIds[p],y,WFAS.HotUpdate.MetadataWorkerPackage.Approved(ProjectIds[p],y)).Select(NormalizeEntry).ToArray();
- }
  static string[] InstallFiles(int p,string y){
    var baseFiles=p==0?ManagedFiles[p].Concat(new[]{@"VKiPT_Utilities\VKiPT.Utilities.Core.pdb",@"VKiPT_Utilities\revit_version.txt"}).ToArray():ManagedFiles[p];
-   return baseFiles.Concat(WorkerTargets(p,y)).ToArray();
+   return baseFiles;
  }
- static void VerifyInstalledWorker(string root,int p,string y){
-   WFAS.HotUpdate.MetadataWorkerPackage.RemoveEmpty(root,ProjectIds[p]);
-   WorkerFiles(root,p,y);
+ // Read old snapshots without restoring or managing legacy Worker files. They remain untouched on disk.
+ static bool IsLegacyWorkerSnapshotPath(string path,int p){
+   if(p!=0&&p!=2)return false;
+   string prefix=ProductFolders[p]+@"\MetadataWorker\";
+   if(!path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))return false;
+   string name=path.Substring(prefix.Length);
+   return new[]{"System.Buffers.dll","System.Collections.Immutable.dll","System.Memory.dll","System.Numerics.Vectors.dll","System.Reflection.Metadata.dll","System.Runtime.CompilerServices.Unsafe.dll","WFAS.MetadataWorker.exe","WFAS.MetadataWorker.exe.config"}.Contains(name,StringComparer.OrdinalIgnoreCase);
  }
  static void ConflictCheck(int p,string y){
    string d=AddinRoot(y);SafePath(d);
@@ -969,19 +980,31 @@ partial class Center : Window {
  }
  string Snapshot(int p,string y){
    string root=AddinRoot(y),dir=Path.Combine(BackupRoot(p,y),DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff")+"_"+Guid.NewGuid().ToString("N"));
-   WorkerFiles(root,p,y); // Unknown closures must never be partially backed up.
+   // Legacy MetadataWorker directories are intentionally unmanaged and remain untouched.
    SafePath(dir);Directory.CreateDirectory(dir);var lines=new List<string>();
    foreach(string rel in InstallFiles(p,y)){string f=Path.Combine(root,rel);SafePath(f);if(File.Exists(f)){string d=Path.Combine(dir,rel);Directory.CreateDirectory(Path.GetDirectoryName(d));File.Copy(f,d);lines.Add(Hash(d)+"|"+rel);}else lines.Add("-|"+rel);}
    File.WriteAllLines(Path.Combine(dir,"snapshot.txt"),lines,Encoding.UTF8);return dir;
  }
- Dictionary<string,string> ReadSnapshot(int p,string y,string dir){
-   SafePath(dir);var worker=WorkerFiles(dir,p,y);var targets=WorkerTargets(p,y);
-   var pending=new HashSet<string>(InstallFiles(p,y),StringComparer.OrdinalIgnoreCase);var result=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-   foreach(string line in File.ReadAllLines(Path.Combine(dir,"snapshot.txt"))){var a=line.Split('|');Need(a.Length==2&&pending.Remove(a[1]),"Некорректная резервная копия");string file=Path.Combine(dir,a[1]);SafePath(file);if(a[0]=="-")result.Add(a[1],null);else{Need(File.Exists(file)&&Hash(file).Equals(a[0],StringComparison.OrdinalIgnoreCase),"Повреждена резервная копия");result.Add(a[1],file);}}
-   // A legacy snapshot has no worker files or rows. Restore it as an absent closure.
-   if(worker.Length==0&&targets.All(pending.Contains))foreach(string rel in targets){pending.Remove(rel);result.Add(rel,null);}
+ static Dictionary<string,string> ReadSnapshot(int p,string y,string dir){
+   SafePath(dir);
+   var pending=new HashSet<string>(InstallFiles(p,y),StringComparer.OrdinalIgnoreCase);
+   var result=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+   foreach(string line in File.ReadAllLines(Path.Combine(dir,"snapshot.txt"))){
+     var a=line.Split('|');Need(a.Length==2,"Некорректная резервная копия");
+     string rel=NormalizeEntry(a[1]),file=Path.Combine(dir,rel);SafePath(file);
+     if(!pending.Remove(rel)){
+       Need(IsLegacyWorkerSnapshotPath(rel,p),"Некорректная резервная копия");
+       if(a[0]=="-")Need(!File.Exists(file),"Неожиданный файл в старой копии MetadataWorker");
+       else Need(Regex.IsMatch(a[0],@"\A[a-fA-F0-9]{64}\z")&&File.Exists(file)&&Hash(file).Equals(a[0],StringComparison.OrdinalIgnoreCase),"Повреждена резервная копия MetadataWorker");
+       continue;
+     }
+     if(a[0]=="-")result.Add(rel,null);
+     else{
+       Need(Regex.IsMatch(a[0],@"\A[a-fA-F0-9]{64}\z")&&File.Exists(file)&&Hash(file).Equals(a[0],StringComparison.OrdinalIgnoreCase),"Повреждена резервная копия");
+       result.Add(rel,file);
+     }
+   }
    Need(pending.Count==0,"Неполная резервная копия");
-   foreach(string rel in targets)Need((result[rel]!=null)==worker.Contains(rel,StringComparer.OrdinalIgnoreCase),"Неполная копия MetadataWorker");
    return result;
  }
  static string ArchivePbQueue(string root){
@@ -1026,8 +1049,8 @@ partial class Center : Window {
      try{
        if(beforeWrite!=null)beforeWrite();
        string snapshot=Snapshot(p,y);var original=ReadSnapshot(p,y,snapshot);Log("Резервная копия: "+snapshot);
-       RevitClosed();try{foreach(string rel in InstallFiles(p,y)){RevitClosed();if(changes.ContainsKey(rel))WriteManaged(root,rel,changes[rel]);}VerifyInstalledWorker(root,p,y);if(afterWrite!=null)afterWrite();}
-       catch{try{RevitClosed();foreach(string rel in InstallFiles(p,y)){RevitClosed();WriteManaged(root,rel,original[rel]);}VerifyInstalledWorker(root,p,y);}catch{retain=true;Log("ВНИМАНИЕ: ручное восстановление из "+snapshot);}throw;}
+       RevitClosed();try{foreach(string rel in InstallFiles(p,y)){RevitClosed();if(changes.ContainsKey(rel))WriteManaged(root,rel,changes[rel]);}if(afterWrite!=null)afterWrite();}
+       catch{try{RevitClosed();foreach(string rel in InstallFiles(p,y)){RevitClosed();WriteManaged(root,rel,original[rel]);}}catch{retain=true;Log("ВНИМАНИЕ: ручное восстановление из "+snapshot);}throw;}
        Log("Операция завершена. Проверьте загрузку в Revit.");
      }finally{lk.Close();if(!retain)File.Delete(lockPath);}
    }
@@ -1106,7 +1129,6 @@ partial class Center : Window {
    try {
    Directory.CreateDirectory(stage);
    ExtractChecked(zip,stage,product:2,revitYear:y);CheckPackage(stage,2,y,v);
-   Need(WorkerFiles(stage,2,y).Length==0,"Новый Hot Update Simple пакет PBCord не должен содержать MetadataWorker");
    EnsurePbLoaderUnchanged(installed,Path.Combine(stage,@"PBCord\PBCord.Loader.dll"));
    string activeCore=PbActiveCorePath(root,Path.Combine(AddinRoot(y),@"PBCord\PBCord.dll"));
    string packageCopy=Path.Combine(job,"package.zip");File.Copy(zip,packageCopy,false);
@@ -1184,7 +1206,7 @@ partial class Center : Window {
    Need(File.Exists(core)&&FileVersionInfo.GetVersionInfo(installed).ProductName=="VKiPT Utilities Revit "+y&&FileVersionInfo.GetVersionInfo(core).ProductName=="VKiPT Utilities Revit "+y,"Неверная или неполная установка WFAS_Tools");
    Need(new Version(v+".0")>System.Reflection.AssemblyName.GetAssemblyName(core).Version,"Выбранная Alpha не новее установленного ядра. Для отката используйте историю версий.");
    string root=ToolsHotRoot(y);
-   string request=PublishToolsRequest(root,zip,h,v,stage=>{CheckPackage(stage,0,y,v);Need(WorkerFiles(stage,0,y).Length==0,"Новый Hot Update Simple пакет не должен содержать MetadataWorker");},"Alpha",(stage,job,id,copy)=>CreateSimpleApproval("WFAS_Tools",y,"Alpha",id,copy,installed,core,Path.Combine(stage,@"VKiPT_Utilities\VKiPT.Utilities.Core.dll"),root));
+   string request=PublishToolsRequest(root,zip,h,v,stage=>{CheckPackage(stage,0,y,v);},"Alpha",(stage,job,id,copy)=>CreateSimpleApproval("WFAS_Tools",y,"Alpha",id,copy,installed,core,Path.Combine(stage,@"VKiPT_Utilities\VKiPT.Utilities.Core.dll"),root));
    Log("WFAS_Tools: запрос "+request+" / Alpha "+v+" / Revit "+y+". Это очередь, не подтверждение установки.");
  }
  void CreateSimpleApproval(string product,string y,string channel,string id,string package,string loader,string active,string candidate,string root){
@@ -1254,8 +1276,6 @@ partial class Center : Window {
          changes.Add(rel,Path.Combine(stage,rel));
        }
        if(p==0){string pdb=@"VKiPT_Utilities\VKiPT.Utilities.Core.pdb";changes[pdb]=File.Exists(Path.Combine(stage,pdb))?Path.Combine(stage,pdb):null;changes[@"VKiPT_Utilities\revit_version.txt"]=Path.Combine(stage,"revit_version.txt");}
-       var worker=WorkerFiles(stage,p,y);
-       foreach(string rel in WorkerTargets(p,y))changes[rel]=worker.Contains(rel,StringComparer.OrdinalIgnoreCase)?Path.Combine(stage,rel):null;
        if(review){
          string root=ToolsHotRoot(y);SafePath(root);Directory.CreateDirectory(root);
          string queueLock=Path.Combine(root,"publish.lock");SafePath(queueLock);
@@ -1480,7 +1500,7 @@ partial class Center : Window {
  Need(VersionNow()==v,"Версия исходников изменилась во время сборки");string dist=Path.Combine(repo,"dist");Directory.CreateDirectory(dist);string stage=Path.Combine(dist,".developer_stage_"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);var moves=new List<Swap>();foreach(string y in ys){string n=Pkg(y,v),z=ZipName(y,v);CopyTree(Path.Combine(job,"dist",n),Path.Combine(stage,n));Verify(Path.Combine(stage,n),y,v);File.Copy(Path.Combine(job,"dist",z),Path.Combine(stage,z));Need(Hash(Path.Combine(job,"dist",z))==Hash(Path.Combine(stage,z)),"Архив повреждён");moves.Add(new Swap(Path.Combine(stage,n),Path.Combine(dist,n),true));moves.Add(new Swap(Path.Combine(stage,z),Path.Combine(dist,z),false));}Transaction(dist,stage,moves);Log("Пакеты: "+dist+"; локальная копия сохранена: "+job);}
  static string Pkg(string y,string v){return "Revit"+y+"_v"+v;}static string ZipName(string y,string v){return "VKiPT_Utilities_v"+v+"_Revit"+y+".zip";}
  static string Hash(string f){using(var h=SHA256.Create())using(var s=File.OpenRead(f))return BitConverter.ToString(h.ComputeHash(s)).Replace("-","").ToLowerInvariant();}
- static void Verify(string p,string y,string v){Need(WorkerFiles(p,0,y).Length==0,"Публикация MetadataWorker через старый установщик запрещена");var expected=new HashSet<string>(ToolsPackageFiles(p),StringComparer.OrdinalIgnoreCase);string pdb="VKiPT_Utilities\\VKiPT.Utilities.Core.pdb";if(File.Exists(Path.Combine(p,pdb)))expected.Add(pdb);foreach(string l in File.ReadAllLines(Path.Combine(p,"SHA256SUMS.txt"))){string[] a=l.Split('|');Need(a.Length==2&&Regex.IsMatch(a[0],"^[a-fA-F0-9]{64}$")&&expected.Remove(a[1]),"Некорректный манифест SHA256: "+p);Need(Hash(Path.Combine(p,a[1])).Equals(a[0],StringComparison.OrdinalIgnoreCase),"SHA256 mismatch: "+a[1]);}Need(expected.Count==0,"Неполный манифест: "+p);foreach(string dll in new[]{"VKiPT.Utilities.Core.dll","VKiPT.Utilities.dll"}){var fv=FileVersionInfo.GetVersionInfo(Path.Combine(p,"VKiPT_Utilities",dll));Version actual;Need(Version.TryParse(fv.FileVersion,out actual)&&WFAS.HotUpdate.ToolsLoaderVersionPolicy.Matches(actual,new Version(v),dll=="VKiPT.Utilities.dll",!LegacyToolsPackage(p)),"Неверная версия DLL: "+dll+" / "+fv.FileVersion);}Need(File.ReadAllText(Path.Combine(p,"revit_version.txt")).Trim()==y,"Неверный Revit: "+p);if(LegacyToolsPackage(p))Need(!Regex.IsMatch(File.ReadAllText(Path.Combine(p,"VKiPT_Utilities\\github.ini")),@"(?im)^\s*(Token|LogToken)\s*=\s*\S"),"В пакете обнаружен токен");}
+ static void Verify(string p,string y,string v){var expected=new HashSet<string>(ToolsPackageFiles(p),StringComparer.OrdinalIgnoreCase);string pdb="VKiPT_Utilities\\VKiPT.Utilities.Core.pdb";if(File.Exists(Path.Combine(p,pdb)))expected.Add(pdb);foreach(string l in File.ReadAllLines(Path.Combine(p,"SHA256SUMS.txt"))){string[] a=l.Split('|');Need(a.Length==2&&Regex.IsMatch(a[0],"^[a-fA-F0-9]{64}$")&&expected.Remove(a[1]),"Некорректный манифест SHA256: "+p);Need(Hash(Path.Combine(p,a[1])).Equals(a[0],StringComparison.OrdinalIgnoreCase),"SHA256 mismatch: "+a[1]);}Need(expected.Count==0,"Неполный манифест: "+p);foreach(string dll in new[]{"VKiPT.Utilities.Core.dll","VKiPT.Utilities.dll"}){var fv=FileVersionInfo.GetVersionInfo(Path.Combine(p,"VKiPT_Utilities",dll));Version actual;Need(Version.TryParse(fv.FileVersion,out actual)&&WFAS.HotUpdate.ToolsLoaderVersionPolicy.Matches(actual,new Version(v),dll=="VKiPT.Utilities.dll",!LegacyToolsPackage(p)),"Неверная версия DLL: "+dll+" / "+fv.FileVersion);}Need(File.ReadAllText(Path.Combine(p,"revit_version.txt")).Trim()==y,"Неверный Revit: "+p);if(LegacyToolsPackage(p))Need(!Regex.IsMatch(File.ReadAllText(Path.Combine(p,"VKiPT_Utilities\\github.ini")),@"(?im)^\s*(Token|LogToken)\s*=\s*\S"),"В пакете обнаружен токен");}
  string CompileInstaller(){string shared=Path.Combine(repo,"src\\Shared\\VersionSnapshots.cs");string csc=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe");if(!File.Exists(csc))csc=csc.Replace("Framework64","Framework");Need(File.Exists(csc),"Нет csc.exe");string outdir=Path.Combine(build,"installer_"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(outdir);string exe=Path.Combine(outdir,"VKiPT_Installer.exe"),x;Run(csc,"/nologo /target:winexe /platform:anycpu /codepage:65001 /win32manifest:"+Q(Path.Combine(repo,"app.manifest"))+" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Core.dll /out:"+Q(exe)+" "+Q(Path.Combine(repo,"Installer.cs"))+" "+Q(shared),repo,Encoding.Default,true,out x);Need(File.Exists(exe),"Нет EXE установщика");return exe;}
  void InstallClick(){RequireTools();if(MessageBox.Show("Закройте Revit. Установить пакет выбранной версии в свой профиль?","Установка",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;RunWork(()=>{Preflight(false);CheckRemote();Need(Process.GetProcessesByName("Revit").Length==0,"Закройте Revit");string p=Path.Combine(repo,"dist",Pkg(selected,VersionNow()));Verify(p,selected,VersionNow());string exe=CompileInstaller();using(var proc=Process.Start(new ProcessStartInfo(exe,"--package "+Q(p)+" "+selected){UseShellExecute=true})){proc.WaitForExit();Need(proc.ExitCode==0,"Установщик: код "+proc.ExitCode);}Log("Проверьте установленную версию в Revit.");});}
  void PublishClick(){RequireTools();if(MessageBox.Show("Подтверждаете, что все 4 пакета проверены администратором? Будут заменены сетевые пакеты сотрудников.","Публикация",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;RunWork(Publish);}

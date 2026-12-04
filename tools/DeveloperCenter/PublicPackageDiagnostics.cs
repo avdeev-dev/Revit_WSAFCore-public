@@ -89,16 +89,13 @@ partial class Center
             SafePath(work);
             using(var zip=new ZipArchive(input,ZipArchiveMode.Read,true))
             {
-                var worker=WFAS.HotUpdate.MetadataWorkerPackage.VerifyArchive(zip,ProjectIds[p],y,WFAS.HotUpdate.MetadataWorkerPackage.Approved(ProjectIds[p],y));
-                required.UnionWith(worker.Select(NormalizeEntry));
                 Need(zip.Entries.Count<=required.Count+3,"Слишком много записей ZIP");
                 foreach(var entry in zip.Entries)
                 {
                     string name=NormalizeEntry(entry.FullName);
                     if(name==ProductFolders[p]+"\\"&&entry.Length==0&&!directorySeen){directorySeen=true;continue;}
-                    if(WFAS.HotUpdate.MetadataWorkerPackage.IsDirectoryEntry(name,ProjectIds[p])&&entry.Length==0)continue;
                     Need((required.Contains(name)||(p==0&&name==pdb))&&seen.Add(name),"Неожиданный или повторный файл ZIP");
-                    long cap=name.EndsWith(".dll",StringComparison.Ordinal)||name==pdb||worker.Contains(name.Replace('\\','/'),StringComparer.Ordinal)?64L*1024*1024:
+                    long cap=name.EndsWith(".dll",StringComparison.Ordinal)||name==pdb?64L*1024*1024:
                         name.EndsWith(".bat",StringComparison.Ordinal)?1024*1024:16384;
                     Need(entry.Length>0&&entry.Length<=cap&&entry.Length<=256L*1024*1024-expanded,"Недопустимый размер записи ZIP");
                     expanded+=entry.Length;
@@ -177,12 +174,6 @@ partial class Center
             changes.Add(pdb,File.Exists(Path.Combine(stage,pdb))?Path.Combine(stage,pdb):null);
             changes.Add(marker,yearFile);
         }
-        var worker=WorkerFiles(stage,p,y);
-        foreach(string rel in WorkerTargets(p,y))
-        {
-            Need(expected.Contains(rel),"Unexpected Worker target");
-            changes.Add(rel,worker.Contains(rel,StringComparer.OrdinalIgnoreCase)?Path.Combine(stage,rel):null);
-        }
         return changes;
     }
 
@@ -234,7 +225,6 @@ partial class Center
         var package=PublicSignedReceiver.Receive(zip,(PublicProduct)p,y,channel,tag,commit,current);
         using(var input=package.OpenRead())
             InspectSignedStream(input,p,y,package.Version,Path.Combine(Path.GetTempPath(),"WFAS_PublicInspection"),stage=>{
-                if(p!=1&&y=="2024")Need(WorkerFiles(stage,p,y).Length>0,"Approved MetadataWorker required");
                 var changes=SignedManagedChanges(stage,p,y);
                 var hashes=SignedTargetHashes(changes);
                 ApplyManaged(p,y,changes,()=>{

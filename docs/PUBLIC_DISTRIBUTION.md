@@ -24,3 +24,12 @@ Core b6c73c31d3a3f6f694402f0f9ed36d6b161d94e6; Tools dcffe792728db76ded6b232107a
 
 ## Current acceptance matrix
 Source integration is not release acceptance. Public source builds and release acceptance are separate gates.
+
+
+## Implementation checkpoint — 2026-12-04
+
+Current public candidate branches:
+- Core, Tools and PBCord: `dev/hot-update-simple-candidate`.
+- Calculations: `dev/hot-update-lite-build-baseline-candidate`.
+
+Current product versions: WFAS_Tools 4.5.13, PBCord 0.7.2 and WFAS_Calculations 0.6.6. The owner reports 12/12 Revit 2024–2027 product ZIP artifacts built and checked for archive integrity, inner SHA256 membership and absence of MetadataWorker. These checks are build/package evidence, not Revit installation acceptance. Developer Center 0.6.5 is the next candidate: its source/build/diagnostic path is being migrated to external MetadataApproval PEReader approval, with legacy Worker source kept outside the Developer Center and existing legacy installation folders left untouched. Stable is not published; public release remains blocked on Developer Center CI/Portable validation, clean-Windows installation, integration checks and manual Revit acceptance.
