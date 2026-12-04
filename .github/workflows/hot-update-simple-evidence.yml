@@ -15,22 +15,22 @@ jobs:
         product:
           - name: WFAS_Tools
             repo: avdeev-dev/Revit_WSAFTools-public
-            baselineSha: 4debf21c7bff3cc6e366b3aad2d400fb176d10a1
+            baselineSha: 27e5dc51fcd705971598ab2cc83e685befcfb08f
             candidateSha: 27e5dc51fcd705971598ab2cc83e685befcfb08f
             core: src/Core/VKiPT.Utilities.Core.csproj
             loader: src/Loader/VKiPT.Utilities.csproj
             coreDll: VKiPT.Utilities.Core.dll
             loaderDll: VKiPT.Utilities.dll
-            next: '4.5.13'
+            next: '4.5.14'
           - name: PBCord
             repo: avdeev-dev/Revit_PBCord-public
-            baselineSha: bbca4aba0ad2ae06769eded0a2ec4435bc6d0282
+            baselineSha: c75c89cf348602a9d838d57b450ebea7da6fbf3f
             candidateSha: c75c89cf348602a9d838d57b450ebea7da6fbf3f
             core: PBCord.csproj
             loader: src/Loader/PBCord.Loader.csproj
             coreDll: PBCord.dll
             loaderDll: PBCord.Loader.dll
-            next: '0.7.2'
+            next: '0.7.3'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
