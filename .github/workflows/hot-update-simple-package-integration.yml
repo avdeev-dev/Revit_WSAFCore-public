@@ -287,7 +287,6 @@ jobs:
           if-no-files-found: error
 
   distribution-bundle:
-    if: github.event_name == 'workflow_dispatch'
     name: Assemble unified candidate distribution bundle
     needs: [integration, current-packages]
     runs-on: windows-2022
@@ -303,7 +302,7 @@ jobs:
         uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
         with:
           name: WFAS-Developer-Center
-          run-id: 47353792233
+          run-id: 47361085671
           github-token: ${{ github.token }}
           path: developer-center-artifact
       - name: Assemble and verify distribution bundle
@@ -379,7 +378,7 @@ jobs:
             '## Developer Center',
             '- Version: 0.6.6',
             '- Portable archive and Source ZIP are included under DeveloperCenter/.',
-            '- Developer Center build run: 47353792233; artifact: 15851152345.',
+            '- Developer Center build run: 47361085671; artifact: 15854111875.',
             '',
             '## Product packages',
             '- WFAS_Tools 4.5.13 — Revit 2024, 2025, 2026, 2027.',
@@ -389,7 +388,7 @@ jobs:
             '## Validation evidence',
             '- Developer Center full package-check: 12/12 current packages.',
             '- Hot Update Simple candidate integration: 8/8 Tools/PBCord cases.',
-            '- External PEReader / WFAS-SIMPLE-1 receipt preflight: 8/8 cases (run 47353792281).',
+            '- External PEReader / WFAS-SIMPLE-1 receipt preflight: 8/8 cases (run 47361325935).',
             '- All included product ZIPs have matching outer SHA256 and no MetadataWorker files.',
             '',
             'This bundle is not a Stable release and has not been installed or accepted in a live Revit session.'
