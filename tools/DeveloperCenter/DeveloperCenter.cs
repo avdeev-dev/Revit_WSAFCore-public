@@ -751,6 +751,13 @@ partial class Center : Window {
      bool wrongAck=false;try{ToolsStatusText(hot);}catch(InvalidOperationException){wrongAck=true;}Need(wrongAck,"Mismatched acknowledgement");
      Need(!ToolsHotAllowed(0,"local",new string('a',40),"1")&&!ToolsHotAllowed(0,"Stable",new string('a',40),"1")&&!ToolsHotAllowed(2,"Alpha",new string('a',40),"1")&&ToolsHotAllowed(0,"Alpha",new string('a',40),"1"),"Hot Alpha gate");
      Need(!PBCordHotAllowed(2,"local",new string('a',40),"1")&&!PBCordHotAllowed(2,"main",new string('a',40),"")&&!PBCordHotAllowed(2,"Alpha",new string('a',40),"1")&&PBCordHotAllowed(2,"main",new string('a',40),"1"),"PBCord hot update requires verified main workflow provenance");
+     string reportSha=new string('a',40);
+     Need(BuildReportMatches(new[]{"Version=4.5.14; Revit=2024; Commit="+reportSha,"Version=4.5.14","Revit=2024","Commit="+reportSha},"4.5.14","2024",reportSha),"Combined build report");
+     Need(BuildReportMatches(new[]{"Version=0.6.6","Revit=2024","Commit="+reportSha},"0.6.6","2024",reportSha),"Split legacy build report");
+     Need(!BuildReportMatches(new[]{"Version=4.5.14; Revit=2024; Commit="+reportSha,"Commit="+new string('b',40)},"4.5.14","2024",reportSha),"Conflicting report commit");
+     Need(!BuildReportMatches(new[]{"Version=4.5.14","Revit=2025","Commit="+reportSha},"4.5.14","2024",reportSha),"Wrong report year");
+     Need(!BuildReportMatches(new[]{"Version=4.5.14","Revit=2024","Commit="+reportSha,"AcceptanceBaseline=true"},"4.5.14","2024",reportSha),"Acceptance baseline must not become an official artifact");
+     Need(!BuildReportMatches(new[]{"Version=4.5.14","Revit=2024"},"4.5.14","2024",reportSha),"Missing report commit");
      string modeRoot=Path.Combine(root,"developer-mode");
      Need(!DeveloperAlpha(modeRoot,0,"2024"),"Stable is default");
      SetDeveloperAlpha(modeRoot,0,"2024",true);
@@ -935,6 +942,22 @@ partial class Center : Window {
    var asm=entries[0].SelectSingleNode("Assembly");Need(asm!=null&&NormalizeEntry(asm.InnerText)==ManagedFiles[p][1],"Неверный путь загрузчика");
    if(p==0&&LegacyToolsPackage(dir))Need(!Regex.IsMatch(File.ReadAllText(Path.Combine(dir,@"VKiPT_Utilities\github.ini")),@"(?im)^\s*(Token|LogToken)\s*=\s*\S"),"В пакете обнаружен токен");
  }
+ // Accept the two existing producer formats, but bind exact fields to the selected run.
+ static bool BuildReportMatches(string[] rows,string v,string y,string sha){
+   if(rows==null||rows.Length==0||!ValidSha(sha))return false;
+   bool version=false,year=false,commit=false;
+   foreach(string row in rows){
+     if(row.StartsWith("AcceptanceBaseline=",StringComparison.OrdinalIgnoreCase))return false;
+     if(row.StartsWith("Version=",StringComparison.Ordinal)){
+       if(row.IndexOf(';')>=0){
+         if(row!="Version="+v+"; Revit="+y+"; Commit="+sha)return false;
+         version=year=commit=true;
+       }else{if(row!="Version="+v)return false;version=true;}
+     }else if(row.StartsWith("Revit=",StringComparison.Ordinal)){if(row!="Revit="+y)return false;year=true;}
+     else if(row.StartsWith("Commit=",StringComparison.Ordinal)){if(row!="Commit="+sha)return false;commit=true;}
+   }
+   return version&&year&&commit;
+ }
  string DownloadVerified(int p,string r,string id,string artifact,bool select=true){
    string dest=Path.Combine(cfg,"downloads",RepoNames[p],id,artifact+"_"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dest);
    string result;Run(BundledGh(),"run download "+id+" --repo "+r+" --name "+Q(artifact)+" --dir "+Q(dest),home,Encoding.UTF8,true,out result);
@@ -948,7 +971,7 @@ partial class Center : Window {
    string y=artifact.Substring(artifact.Length-4);Need(Years.Contains(y),"Неверная версия Revit");
    var candidates=seen.Where(n=>Regex.IsMatch(n,"^"+Regex.Escape(ZipPrefixes[p])+@"_v\d+\.\d+\.\d+_Revit"+y+@"\.zip$")).ToArray();Need(candidates.Length==1,"Не найден однозначный ZIP");
    string zip=Path.Combine(baseDir,candidates[0]),v=Regex.Match(candidates[0],@"_v(\d+\.\d+\.\d+)_").Groups[1].Value;
-   string report=Path.Combine(baseDir,"BUILD_REPORT.txt");Need(File.Exists(report)&&File.ReadLines(report).Take(1).Any(line=>line.Contains("Version="+v+"; Revit="+y+";")),"Отчёт сборки не соответствует выбранному Revit или версии");
+   string report=Path.Combine(baseDir,"BUILD_REPORT.txt"),runSha=Api("repos/"+r+"/actions/runs/"+id,".head_sha");Need(File.Exists(report)&&new FileInfo(report).Length<=65536&&BuildReportMatches(File.ReadAllLines(report),v,y,runSha),"Отчёт сборки не соответствует выбранному Revit, версии или коммиту");
    string stage=Path.Combine(dest,"verified");Directory.CreateDirectory(stage);ExtractChecked(zip,stage,product:p,revitYear:y);CheckPackage(stage,p,y,v);
    string hash=Hash(zip);if(select)Dispatcher.Invoke(new Action(()=>{readyProduct=p;readyZip=zip;readyYear=y;readyVersion=v;readyHash=hash;if(p==projectIndex)year.SelectedItem=y;ReadyStatus();Go("Обзор");}));Log("Пакет проверен: "+zip);return zip;
  }
@@ -1211,7 +1234,7 @@ partial class Center : Window {
    Need(File.Exists(core)&&FileVersionInfo.GetVersionInfo(installed).ProductName=="VKiPT Utilities Revit "+y&&FileVersionInfo.GetVersionInfo(core).ProductName=="VKiPT Utilities Revit "+y,"Неверная или неполная установка WFAS_Tools");
    Need(new Version(v+".0")>System.Reflection.AssemblyName.GetAssemblyName(core).Version,"Выбранная Alpha не новее установленного ядра. Для отката используйте историю версий.");
    string root=ToolsHotRoot(y);
-   string request=PublishToolsRequest(root,zip,h,v,stage=>{CheckPackage(stage,0,y,v);},"Alpha",(stage,job,id,copy)=>CreateSimpleApproval("WFAS_Tools",y,"Alpha",id,copy,installed,core,Path.Combine(stage,@"VKiPT_Utilities\VKiPT.Utilities.Core.dll"),root));
+   string request=PublishToolsRequest(root,zip,h,v,stage=>{CheckPackage(stage,0,y,v);Need(Hash(installed)==Hash(Path.Combine(stage,ManagedFiles[0][1])),"Загрузчик изменился. Требуется полная установка при закрытом Revit.");},"Alpha",(stage,job,id,copy)=>CreateSimpleApproval("WFAS_Tools",y,"Alpha",id,copy,installed,core,Path.Combine(stage,@"VKiPT_Utilities\VKiPT.Utilities.Core.dll"),root));
    Log("WFAS_Tools: запрос "+request+" / Alpha "+v+" / Revit "+y+". Это очередь, не подтверждение установки.");
  }
  void CreateSimpleApproval(string product,string y,string channel,string id,string package,string loader,string active,string candidate,string root){

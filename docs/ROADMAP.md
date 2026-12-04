@@ -44,3 +44,11 @@
 ## Правило выпуска
 
 Зелёный CI, SHA256 и Portable smoke подтверждают только соответствующие автоматические проверки. Они не означают, что Revit installation/runtime acceptance выполнены. Stable не изменять до завершения ручной приёмки и явного разрешения владельца.
+
+## Practical acceptance preparation — 2026-12-04
+
+- [x] WFAS_Tools 4.5.14 source in public Alpha (`46f245073000dd57ac7d157f65872b0c3af27f0b`); paired baseline 4.5.13 and unchanged loader 4.5.13.
+- [x] PBCord 0.7.3 source in isolated `dev/hot-update-acceptance-0.7.3` (`9d00ec70b2604c491775d8eb5bfd9b8bc18dd79f`); paired baseline 0.7.2 and unchanged loader 0.7.1. No main promotion yet.
+- [ ] Verify actual paired artifacts and SHA256; run IDs 47383935142 and 47384038921.
+- [ ] Build and accept Developer Center 0.6.7, which handles both report formats and prechecks exact Tools loader bytes.
+- [ ] Approve PBCord main promotion and produce official main-channel build before live hot activation. No Stable release or tags.

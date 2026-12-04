@@ -53,3 +53,7 @@ Core candidate source перед этим обновлением докумен�
 ## Unified candidate distribution artifact
 
 The current distribution candidate is assembled as one checksummed bundle: [artifact 15856390651](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47362546408/artifacts/15856390651), SHA256 `58E136595FF2D0CAA1945492D870E20349C7B8592486AEA7FD2F5EAB3DC276AD`. It contains Developer Center 0.6.6 Portable/Source, WFAS_Tools 4.5.13, PBCord 0.7.2 and WFAS_Calculations 0.6.6 for Revit 2024–2027, package reports and checksums. The candidate is not a Stable release.
+
+## Practical acceptance candidates — 2026-12-04
+
+WFAS_Tools Alpha 4.5.14 at `46f245073000dd57ac7d157f65872b0c3af27f0b`; PBCord 0.7.3 at `9d00ec70b2604c491775d8eb5bfd9b8bc18dd79f` in isolated `dev/hot-update-acceptance-0.7.3`, not main. Both pair builds compile baseline and candidate from the same engineering source and validate non-core bytes plus ZIP hashes. No changes to product engineering code or loader versions. Developer Center 0.6.7 adds compatibility for both build-report formats and exact candidate-loader check for Tools. CI run status must be checked before installation. The previous 0.6.6 bundle is historical; clean Windows and live Revit acceptance remain open.

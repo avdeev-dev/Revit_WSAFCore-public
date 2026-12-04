@@ -1,4 +1,4 @@
-WFAS Developer Center 0.6.6 Portable — реальные ветки GitHub
+WFAS Developer Center 0.6.7 Portable — реальные ветки GitHub
 
 Hot Update Simple: проверка совместимости выполняется внешним MetadataApproval.exe через PEReader и создаёт локальное подтверждение WFAS-SIMPLE-1. Для PBCord горячая очередь доступна только для пакета, загруженного из успешного workflow run ветки main; локально импортированный ZIP допускает только полную установку и никогда не помечается как main. Developer Center больше не компилирует, не упаковывает и не требует MetadataWorker. Новые пакеты с MetadataWorker отклоняются. Старые каталоги MetadataWorker, оставшиеся от прежних установок, не входят в управляемый набор файлов и не изменяются; старые резервные копии продолжают читаться. MetadataApproval.exe входит только в Portable Developer Center, не в продуктовые ZIP. В локальных отчётах WFAS_Tools и PBCord указывается WorkerState=simple-external-approval; для WFAS_Calculations — not-applicable.
 
@@ -100,3 +100,5 @@ Independent Tools loader candidate: source policy pinned to Core 622dc397d6af42e
 
 WFAS Developer Center 0.6.6
 PBCord hot-update provenance fix: local ZIP imports are full-install-only. The hot-update button and auto-queue require a successful, revalidated main workflow run, commit SHA and version. This prevents a candidate/dev-branch package from being labelled as main in the WFAS-SIMPLE-1 receipt. No product repository or product version was changed by this patch.
+
+0.6.7: accepts combined and split BUILD_REPORT formats, binds product version/Revit year/commit to the actual Actions run, rejects acceptance-only baselines as official artifacts, and checks the exact candidate loader hash before queueing WFAS_Tools. No product runtime source or contract changed.

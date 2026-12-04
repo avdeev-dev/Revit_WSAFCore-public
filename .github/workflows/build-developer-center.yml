@@ -35,6 +35,7 @@ jobs:
           Add-Content BUILD_REPORT.txt 'PASS: Developer Center built through BUILD_DEVELOPER_CENTER.bat; MetadataApproval was published and Worker source was not compiled.'
           Add-Content BUILD_REPORT.txt 'PASS: simplified navigation, project/year selection, Alpha selection, administrator installation and Stable promotion gating; WFAS_Tools/PBCord UI isolation and hot update Alpha gate.'
           Add-Content BUILD_REPORT.txt 'PASS: WFAS_Tools queue protocol, duplicate request, pending overwrite refusal, SHA256, matching acknowledgements, restart status, and channel gating.'
+          Add-Content BUILD_REPORT.txt 'PASS: combined and split product reports, exact run commit, acceptance baseline exclusion and WFAS_Tools loader hash gate.'
           Add-Content BUILD_REPORT.txt 'PASS: PBCord hot queue is disabled for local imports and requires a successful revalidated main workflow run; local imports are full-install-only.'
           Add-Content BUILD_REPORT.txt 'Package smoke test passed: ZIP extraction, traversal rejection, file replacement/removal, four-file publication, duplicate and incomplete publication rejection; verified single-package publication, separate year destinations, additional year in shared version folder, corrupt package and overwrite rejection; GitHub channel mapping, Alpha origin gate, Stable tag ancestry and version gate, GitHub asset digest parsing.'
           Add-Content BUILD_REPORT.txt "Version: $version; commit: $env:GITHUB_SHA; compilation succeeded. Runtime/installation testing not performed."
