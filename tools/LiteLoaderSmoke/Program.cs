@@ -109,7 +109,7 @@ internal static class Program
             return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","");
     }
     static void CompareLegacy(string worker,string product,byte[] loader,byte[] baseline,
-        byte[] candidate,byte mode,object liteResult,string name)
+        byte[] candidate,byte mode,object liteResult,string name,bool legacyOnly=false)
     {
         // File redirection avoids the framework Process.StandardInput text writer
         // (its encoding/preamble is not part of the binary protocol).
@@ -161,7 +161,7 @@ internal static class Program
                     (string)Get("CandidateHash")!=Sha(candidate))
                     throw new Exception("Legacy positive evidence mismatch: "+name);
             }
-            Console.WriteLine("PASS: PEReader/Lite decision and evidence: "+name);
+            Console.WriteLine((legacyOnly?"PASS: PEReader rejection: ":"PASS: PEReader/Lite decision and evidence: ")+name);
             }
         }
         finally {File.Delete(request);}
@@ -245,11 +245,108 @@ internal static class Program
         Console.WriteLine("PASS: completed failure permits fresh inspection and consumes evidence once");
     }
 
+
+    static void CheckRawHash(Assembly a,Type t,object gate,string product,string loader,
+        byte[] loaderBytes,byte[] core,byte[] modified,string worker)
+    {
+        if(Sha(core)==Sha(modified))throw new Exception("Raw hash fixture unchanged");
+        // The generator independently proved that only AssemblyRef.HashValue changed.
+        CompareLegacy(worker,product,loaderBytes,core,modified,2,null,"raw AssemblyRef hash (legacy only)",true);
+        object result;
+        try {result=Require(t,gate,product,loader,core,modified,2);}
+        catch(InvalidDataException)
+        {
+            Console.WriteLine("PASS: Lite conservatively rejects raw hash fixture");
+            return;
+        }
+        var first=ReadEvidence(a,core);var second=ReadEvidence(a,modified);
+        if(!Field<string[]>(first,"References").SequenceEqual(Field<string[]>(second,"References"),StringComparer.Ordinal)||
+            (string)result.GetType().GetField("CandidateHash",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(result)!=Sha(modified))
+            throw new Exception("Unexpected raw hash evidence");
+        // Diagnostic success is not compatibility acceptance. No candidate execution.
+        Console.WriteLine("BLOCKER: Lite accepts changed AssemblyRef.HashValue; PEReader rejects. Worker removal forbidden.");
+    }
+
+    static object InvokeStatic(Type type,string name,params object[] args)
+    {
+        try {return type.GetMethod(name,BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,args);}
+        catch(TargetInvocationException ex){throw ex.InnerException??ex;}
+    }
+    static void CheckToolsQueue(Assembly a,byte[] core)
+    {
+        var type=a.GetType("VKiPT.Utilities.Loader.HotUpdateRequest",true);
+        var root=Path.Combine(Path.GetTempPath(),"WFAS-queue-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var id=Guid.NewGuid().ToString("N");
+            var hash=Sha(core);
+            var text=id+"\n"+hash+"\n4.5.13\n";
+            var args=new object[]{text,null};
+            if(!(bool)InvokeStatic(type,"TryParse",args)||args[1]==null)
+                throw new Exception("Real Tools parser rejected valid request");
+            foreach(var invalid in new[]{text+"extra",text.Replace(id,"../x"),text.Replace(hash,"bad")})
+                if((bool)InvokeStatic(type,"TryParse",new object[]{invalid,null}))
+                    throw new Exception("Invalid queue request accepted");
+            Console.WriteLine("PASS: real Tools queue parser rejects malformed requests");
+            string pending=Path.Combine(root,"pending.txt"),status=Path.Combine(root,"status_"+id+".txt");
+            InvokeStatic(type,"AtomicWrite",pending,text,true);
+            if((string)InvokeStatic(type,"ReadSmall",pending)!=text)throw new Exception("Pending request not persisted");
+            string ack="activated\n4.5.13\n"+hash+"\nfixture\n";
+            InvokeStatic(type,"AtomicWrite",status,ack,false);
+            try
+            {
+                InvokeStatic(type,"AtomicWrite",status,"failed",false);
+                throw new Exception("Acknowledgement overwritten");
+            }
+            catch(IOException){}
+            if(File.ReadAllText(status)!=ack||File.ReadAllText(pending)!=text||
+                Directory.GetFiles(root).Length!=2)
+                throw new Exception("Queue persistence/cleanup mismatch");
+            Console.WriteLine("PASS: Tools pending request and acknowledgement survive duplicate write");
+        }
+        finally {Directory.Delete(root,true);}
+    }
+    static void CheckPbcordPointers(Assembly a,byte[] core,byte[] newer)
+    {
+        // Run only on the isolated Actions machine, and never overwrite an existing queue.
+        if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")
+            throw new InvalidOperationException("Pointer fixture requires isolated CI");
+        var type=a.GetType("PBCord.Loader.Core",true);
+        var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PBCord","HotUpdate","2024");
+        if(Directory.Exists(root)||File.Exists(root))
+            throw new InvalidOperationException("Existing PBCord queue: refuse fixture");
+        Directory.CreateDirectory(root);
+        try
+        {
+            string Hash64(byte[] bytes){using(var s=SHA256.Create())return Convert.ToBase64String(s.ComputeHash(bytes));}
+            string first=Guid.NewGuid().ToString("N"),second=Guid.NewGuid().ToString("N");
+            string before=first+Environment.NewLine+Hash64(core);
+            string after=second+Environment.NewLine+Hash64(newer);
+            InvokeStatic(type,"Persist","2024",before);
+            InvokeStatic(type,"Persist","2024",after);
+            string active=Path.Combine(root,"active.txt");
+            if(File.ReadAllText(active)!=after||File.ReadAllText(active+".bak")!=before)
+                throw new Exception("PBCord active/backup pointer mismatch");
+            Console.WriteLine("PASS: real PBCord active pointer retains previous pointer");
+            string pending=Path.Combine(root,"pending.txt");
+            File.WriteAllText(pending,after);
+            InvokeStatic(type,"WriteStatus","2024",second,"activated");
+            InvokeStatic(type,"WriteStatus","2024",second,"rolled_back");
+            if(File.ReadAllText(Path.Combine(root,"status_"+second+".txt"))!="rolled_back"||
+                File.ReadAllText(pending)!=after||File.ReadAllText(active+".bak")!=before)
+                throw new Exception("PBCord rollback status persistence mismatch");
+            if(Directory.GetFiles(root).Length!=4)throw new Exception("PBCord temporary file leak");
+            Console.WriteLine("PASS: PBCord rollback status preserves pending request and backup pointer");
+        }
+        finally {Directory.Delete(root,true);}
+    }
+
     static int Main(string[] args)
     {
         try
         {
-            if(args.Length!=5)throw new ArgumentException("loader core product legacy-worker newer-core");
+            if(args.Length!=6)throw new ArgumentException("loader core product legacy-worker newer-core raw-hash-fixture");
             string loader=Path.GetFullPath(args[0]),product=args[2];
             var core=File.ReadAllBytes(args[1]);
             string worker=Path.GetFullPath(args[3]);
@@ -274,6 +371,9 @@ internal static class Program
             var newer=File.ReadAllBytes(args[4]);
             CheckVersions(a,t,gate,product,loader,loaderBytes,core,newer,worker);
             CheckPending(t,product,loader,core,newer);
+            CheckRawHash(a,t,gate,product,loader,loaderBytes,core,File.ReadAllBytes(args[5]),worker);
+            if(product=="WFAS_Tools")CheckToolsQueue(a,core);
+            else CheckPbcordPointers(a,core,newer);
             if(AppDomain.CurrentDomain.ReflectionOnlyGetAssemblies().Any(x=>x.GetName().Name=="VKiPT.Utilities.Core"||x.GetName().Name=="PBCord"))
                 throw new Exception("Candidate reflection-context leak");
             Console.WriteLine("PASS: no candidate reflection-context leak");
