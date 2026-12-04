@@ -63,7 +63,7 @@ jobs:
             $actual = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
             if ($expected -ne $actual) { throw "Archive SHA256 mismatch: $($archive.Name)" }
           }
-          $portable = Get-ChildItem $out -Filter '*Portable*.zip' | Select-Object -First 1
+          $portable = Get-ChildItem $out -Filter 'WFAS_Developer_Center_*.zip' | Where-Object { $_.Name -notlike '*Source*' } | Select-Object -First 1
           if (!$portable) { throw 'Portable archive missing' }
           $portableCheck = Join-Path $env:RUNNER_TEMP 'portable-check'
           Expand-Archive -LiteralPath $portable.FullName -DestinationPath $portableCheck -Force
