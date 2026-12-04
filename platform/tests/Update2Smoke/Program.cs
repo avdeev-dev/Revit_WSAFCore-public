@@ -41,6 +41,11 @@ static class Program
         Reject(()=>staged.BeginTrial(next,Channel.Alpha,true,false,false,true),"revalidation requires next startup");
         Reject(()=>staged.BeginTrial(next,Channel.Stable,true,true,true,true),"channel revalidation");
         Reject(()=>staged.BeginTrial(future,Channel.Alpha,true,true,true,true),"wrong candidate");
+        var deferred=staged.DeferHot(next);
+        Check(deferred.PendingKind==UpdateKind.NextStart&&deferred.Active.Equals(current)&&deferred.Pending.Equals(next),"hot revalidation defers exact candidate");
+        Reject(()=>staged.DeferHot(future),"defer wrong package denied");
+        Reject(()=>deferred.BeginTrial(next,Channel.Alpha,true,true,false,true),"deferred candidate cannot hot activate");
+        Check(deferred.BeginTrial(next,Channel.Alpha,true,false,true,false).Trial.Equals(next),"deferred candidate allowed at startup");
         var trial=staged.BeginTrial(next,Channel.Alpha,true,true,false,true);
         Check(trial.Active.Equals(current)&&trial.Trial.Equals(next),"trial does not replace accepted active");
         Reject(()=>trial.Confirm(future),"wrong acknowledgement");

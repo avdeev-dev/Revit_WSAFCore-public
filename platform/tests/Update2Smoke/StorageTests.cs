@@ -40,6 +40,7 @@ static class StorageTests
             using(var t=store.Open()){
                 Check(t.ReadState().Active.Equals(b.Identity)&&t.ReadState().Previous.Equals(a.Identity),"state round trip across transactions");
                 t.Stage(c,Channel.Alpha,true,true);
+                Reject(()=>t.DeferHot(c.Identity),"non-hot package cannot be deferred again");
                 Reject(()=>t.BeginTrial(c.Identity,Channel.Alpha,true,true,false,true),"loader update deferred");
                 t.BeginTrial(c.Identity,Channel.Alpha,true,true,true,false);
                 using(var pin=t.Pin(c.Identity)){
