@@ -1411,6 +1411,7 @@ partial class Center : Window {
      Directory.CreateDirectory(stage);
      ExtractChecked(zip,stage,product:product,revitYear:year);
      CheckPackage(stage,product,year,version);
+     File.WriteAllText(marker,"PASS");
      Console.WriteLine("PASS: Developer Center full package validation; "+ProjectIds[product]+" / Revit "+year+" / "+version);
      return 0;
    }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
