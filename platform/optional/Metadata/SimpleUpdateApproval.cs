@@ -34,15 +34,15 @@ namespace WFAS.HotUpdate
                     operation=="rollback"?candidateVersion>=baselineVersion:true))
                 throw new InvalidDataException("Invalid Simple approval.");
         }
-        static bool ValidVersion(Version value) => value!=null&&value.Revision==0&&value>new Version(0,0,0,0);
-        static bool IsHash(string value) => value!=null&&value.Length==64&&value.All(c=>(c>='0'&&c<='9')||(c>='A'&&c<='F'));
+        static bool ValidVersion(Version value) { return value!=null&&value.Revision==0&&value>new Version(0,0,0,0); }
+        static bool IsHash(string value) { return value!=null&&value.Length==64&&value.All(c=>(c>='0'&&c<='9')||(c>='A'&&c<='F')); }
         internal static string Hash(byte[] bytes)
         {
             if(bytes==null||bytes.Length==0||bytes.Length>MaxDll)throw new InvalidDataException("DLL size.");
             using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","");
         }
-        internal string Canonical() => string.Join("\n",new[]{"WFAS-SIMPLE-1",Product,Year,Channel,RequestId,
-            PackageHash,LoaderHash,BaselineHash,CandidateHash,Operation,BaselineVersion.ToString(4),CandidateVersion.ToString(4)})+"\n";
+        internal string Canonical() { return string.Join("\n",new[]{"WFAS-SIMPLE-1",Product,Year,Channel,RequestId,
+            PackageHash,LoaderHash,BaselineHash,CandidateHash,Operation,BaselineVersion.ToString(4),CandidateVersion.ToString(4)})+"\n"; }
         internal static SimpleUpdateApproval Parse(byte[] bytes)
         {
             if(bytes==null||bytes.Length==0||bytes.Length>MaxText||bytes.Any(b=>b>127))
