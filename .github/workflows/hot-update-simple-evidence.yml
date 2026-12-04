@@ -59,7 +59,12 @@ jobs:
           $old = "$out/old/${{ matrix.product.coreDll }}"
           dotnet run --project tools/LiteHashFixture/LiteHashFixture.csproj -c Release -- $old "$out/raw.dll"
           if ($LASTEXITCODE -ne 0) { throw 'Raw metadata fixture failed' }
-          Compress-Archive -LiteralPath "$out/new/${{ matrix.product.coreDll }}" -DestinationPath "$out/fixture.zip"
+          $package = Join-Path $out 'package'
+          $entry = if ('${{ matrix.product.name }}' -eq 'WFAS_Tools') { 'VKiPT_Utilities/VKiPT.Utilities.Core.dll' } else { 'PBCord/PBCord.dll' }
+          $target = Join-Path $package ($entry -replace '/', [IO.Path]::DirectorySeparatorChar)
+          New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+          Copy-Item "$out/new/${{ matrix.product.coreDll }}" $target
+          Compress-Archive -Path "$package/*" -DestinationPath "$out/fixture.zip"
       - name: Test external PEReader and metadata-free runtime receipt
         shell: pwsh
         run: |
