@@ -45,8 +45,11 @@ static class GitHubTests
         string assets=Asset(dn,d)+","+Asset(zn,z);
         string stable=Row(tag,false,assets);
         string listing="["+Row("v2.0.99-alpha",true,"")+","+Row("v2.0.2",false,"")+","+Row("v9.0.0",false,"",true)+","+stable+"]";
+        string GitObject(string type,string sha)=>"{\"type\":\""+type+"\",\"sha\":\""+sha+"\"}";
+        string Reference(string type,string sha)=>"{\"ref\":\"refs/tags/"+tag+"\",\"object\":"+GitObject(type,sha)+"}";
+        string Annotation(string sha,string target)=>"{\"sha\":\""+sha+"\",\"object\":"+GitObject("commit",target)+"}";
         var fake=new Handler();
-        Func<Uri,HttpResponseMessage> normal=u=>u.Host=="api.github.com"?Text(listing):u.Host=="github.com"?
+        Func<Uri,HttpResponseMessage> normal=u=>u.AbsolutePath.Contains("/git/ref/tags/")?Text(Reference("commit",new string('a',40))):u.Host=="api.github.com"?Text(listing):u.Host=="github.com"?
             Redirect("https://release-assets.githubusercontent.com/"+(u.AbsolutePath.EndsWith(dn)?"descriptor":"zip")):
             u.AbsolutePath=="/descriptor"?Bytes(d):Bytes(z);
         fake.Reply=normal;
@@ -78,9 +81,17 @@ static class GitHubTests
             await Reject(()=>client.CheckAsync(active,CancellationToken.None),"descriptor digest mismatch");
             fake.Reply=u=>new HttpResponseMessage(HttpStatusCode.Forbidden);
             await Reject(()=>client.CheckAsync(active,CancellationToken.None),"rate limit fails closed");
+            fake.Reply=u=>u.AbsolutePath.Contains("/git/ref/tags/")?Text(Reference("commit",new string('b',40))):normal(u);
+            await Reject(()=>client.CheckAsync(active,CancellationToken.None),"tag commit mismatch denied");
+            string annotatedSha=new string('c',40);
+            fake.Reply=u=>u.AbsolutePath.Contains("/git/ref/tags/")?Text(Reference("tag",annotatedSha)):
+                u.AbsolutePath.Contains("/git/tags/")?Text(Annotation(annotatedSha,new string('a',40))):normal(u);
+            Check((await client.CheckAsync(active,CancellationToken.None)).Descriptor.Identity.Equals(target),"annotated tag resolves to exact commit");
             fake.Reply=normal;
             var good=await client.CheckAsync(active,CancellationToken.None);
-            fake.Reply=u=>Bytes(new byte[z.Length]);
+            fake.Reply=u=>u.AbsolutePath.Contains("/git/ref/tags/")?Text(Reference("commit",new string('b',40))):normal(u);
+            await Reject(()=>client.DownloadAsync(good,l,CancellationToken.None),"tag changed after offer denied");
+            fake.Reply=u=>u.AbsolutePath.Contains("/git/ref/tags/")?normal(u):Bytes(new byte[z.Length]);
             await Reject(()=>client.DownloadAsync(good,l,CancellationToken.None),"changed archive denied");
         }
         var alpha=new Handler();alpha.Reply=u=>Text("["+Row("v2.0.11",false,"")+"]");

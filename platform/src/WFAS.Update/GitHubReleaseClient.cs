@@ -121,17 +121,60 @@ namespace WFAS.Update
         }
         [DataContract] sealed class ReleaseRow
         {
-            [DataMember(Name="tag_name",IsRequired=true)] public string Tag;
-            [DataMember(Name="draft",IsRequired=true)] public bool Draft;
-            [DataMember(Name="prerelease",IsRequired=true)] public bool Prerelease;
-            [DataMember(Name="assets",IsRequired=true)] public AssetRow[] Assets;
+            [DataMember(Name="tag_name",IsRequired=true)] public string Tag { get; set; }
+            [DataMember(Name="draft",IsRequired=true)] public bool Draft { get; set; }
+            [DataMember(Name="prerelease",IsRequired=true)] public bool Prerelease { get; set; }
+            [DataMember(Name="assets",IsRequired=true)] public AssetRow[] Assets { get; set; }
         }
         [DataContract] sealed class AssetRow
         {
-            [DataMember(Name="name",IsRequired=true)] public string Name;
-            [DataMember(Name="state",IsRequired=true)] public string State;
-            [DataMember(Name="size",IsRequired=true)] public long Size;
-            [DataMember(Name="digest")] public string Digest;
+            [DataMember(Name="name",IsRequired=true)] public string Name { get; set; }
+            [DataMember(Name="state",IsRequired=true)] public string State { get; set; }
+            [DataMember(Name="size",IsRequired=true)] public long Size { get; set; }
+            [DataMember(Name="digest")] public string Digest { get; set; }
+        }
+        [DataContract] sealed class GitObject
+        {
+            [DataMember(Name="sha",IsRequired=true)] public string Sha { get; set; }
+            [DataMember(Name="type",IsRequired=true)] public string Type { get; set; }
+        }
+        [DataContract] sealed class GitRef
+        {
+            [DataMember(Name="ref",IsRequired=true)] public string Ref { get; set; }
+            [DataMember(Name="object",IsRequired=true)] public GitObject Object { get; set; }
+        }
+        [DataContract] sealed class GitTag
+        {
+            [DataMember(Name="sha",IsRequired=true)] public string Sha { get; set; }
+            [DataMember(Name="object",IsRequired=true)] public GitObject Object { get; set; }
+        }
+        static T ParseObject<T>(byte[] data)
+        {
+            using(var stream=new MemoryStream(data,false))
+                return (T)new DataContractJsonSerializer(typeof(T),new DataContractJsonSerializerSettings{MaxItemsInObjectGraph=512}).ReadObject(stream);
+        }
+        Uri GitUri(string path)=>new Uri("https://api.github.com/repos/avdeev-dev/"+repo+"/git/"+path);
+        static bool CommitSha(string value)=>value!=null&&Regex.IsMatch(value,@"\A[0-9a-f]{40}\z");
+        // Resolve lightweight and annotated tags via the same fixed repository.
+        // This binds the descriptor to source; it is not independent signature
+        // verification and cannot establish an organization's approval alone.
+        async Task RequireTagCommit(ReleaseDescriptor descriptor,CancellationToken token)
+        {
+            var reference=ParseObject<GitRef>(await Read(GitUri("ref/tags/"+descriptor.Tag),65536,null,false,token).ConfigureAwait(false));
+            if(reference==null||reference.Ref!="refs/tags/"+descriptor.Tag)throw new InvalidDataException("Unexpected Git reference");
+            var obj=reference.Object;
+            for(int depth=0;depth<=3;depth++){
+                if(obj==null||!CommitSha(obj.Sha))throw new InvalidDataException("Malformed Git object");
+                if(obj.Type=="commit"){
+                    if(obj.Sha!=descriptor.Commit)throw new InvalidDataException("Release commit differs from Git tag");
+                    return;
+                }
+                if(obj.Type!="tag"||depth==3)throw new InvalidDataException("Unsupported tag target");
+                var annotated=ParseObject<GitTag>(await Read(GitUri("tags/"+obj.Sha),65536,null,false,token).ConfigureAwait(false));
+                if(annotated==null||annotated.Sha!=obj.Sha)throw new InvalidDataException("Annotated tag identity");
+                obj=annotated.Object;
+            }
+            throw new InvalidDataException("Tag depth limit");
         }
         static ReleaseRow[] Parse(byte[] bytes)
         {
@@ -188,6 +231,7 @@ namespace WFAS.Update
             if(descriptor.Tag!=rowNew.Tag||id.Version!=newest.Key||id.Product!=product||id.RevitYear!=year||
                 id.Channel!=channel||"sha256:"+id.ArchiveHash!=zip.Digest)
                 throw new InvalidDataException("Release identity differs from GitHub asset");
+            await RequireTagCommit(descriptor,token).ConfigureAwait(false);
             return new ReleaseOffer(descriptor,zip.Name,zip.Size);
         }
         // HTTPS/repository binding plus digest integrity are not independent
@@ -200,6 +244,7 @@ namespace WFAS.Update
             if(id.Product!=product||id.RevitYear!=year||id.Channel!=channel||
                 offer.ZipName!=ReleaseDescriptor.AssetStem(product,year,id.Version)+".zip")
                 throw new InvalidDataException("Wrong offer target");
+            await RequireTagCommit(offer.Descriptor,token).ConfigureAwait(false);
             var bytes=await Read(AssetUri(offer.Descriptor.Tag,offer.ZipName),PackageVerifier.MaxArchiveBytes,offer.ZipSize,true,token).ConfigureAwait(false);
             return PackageVerifier.Verify(bytes,id,layout);
         }

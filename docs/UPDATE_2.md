@@ -30,3 +30,7 @@ Public product repositories are fixed in the client. Tags: vX.Y.Z for Stable and
 ## CI package producer
 
 CI-only Python packer creates canonical deterministic ZIP and matching release descriptor from an explicitly allowlisted staging tree, rejects reparse points, unexpected files/scripts and invalid names, checks all sizes and hashes, and refuses overwriting outputs. No GitHub publication action. A producer fixture tests rejection and deterministic bytes; the Windows test matrix consumes the actual Python-generated ZIP/descriptor with the C# client verifier. Synthetic MZ fixtures do not establish PE/manifest or real product compatibility. Product-specific integration still needs actual assembly layouts, bootstrap and producer wiring.
+
+## Git tag source binding
+
+The release descriptor commit is now checked against the fixed public repository's Git tag via the REST Git refs/annotated-tag API, both at offer discovery and immediately before archive download. Wrong tag, moved tag, wrong annotated object or unsupported target fails closed. No arbitrary URI or auth token. DTO fields were converted to properties to remove compiler CS0649 warnings from reflective deserialization. The previous mocked client matrix 47399593836 passed 4/4 (16 transport/descriptor assertions per target) with those warnings; latest tests also cover lightweight/annotated tags and moved tags. This is repository binding, not an independent code signature or actual authorization of a Stable release.
