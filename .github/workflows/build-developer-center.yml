@@ -52,7 +52,9 @@ jobs:
           Copy-Item WFAS_Developer_Center.exe,BUILD_REPORT.txt,README_0.1.0.txt,VERSION.txt $out
           New-Item -ItemType Directory -Force "$out/runtime/MetadataApproval" | Out-Null
           Copy-Item runtime/MetadataApproval/MetadataApproval.exe "$out/runtime/MetadataApproval/MetadataApproval.exe"
-          & ./WFAS_Developer_Center.exe --package-portable --zip-only --output $out
+          $portableProcess = Start-Process -FilePath (Join-Path (Get-Location).Path 'WFAS_Developer_Center.exe') -ArgumentList @('--package-portable','--zip-only','--output',$out) -Wait -PassThru
+          Write-Host ("Portable process exit: " + $portableProcess.ExitCode)
+          if (Test-Path 'PACKAGE_PORTABLE_ARGS.log') { Get-Content 'PACKAGE_PORTABLE_ARGS.log' | Write-Host }
           if (Test-Path 'PACKAGE_PORTABLE.log') { Get-Content 'PACKAGE_PORTABLE.log' | Write-Host }
           if (!(Test-Path (Join-Path $out 'PORTABLE_REPORT.txt'))) { throw 'Portable package report missing; inspect PACKAGE_PORTABLE.log' }
           Get-ChildItem $out -Force -Recurse | ForEach-Object { Write-Host $_.FullName }

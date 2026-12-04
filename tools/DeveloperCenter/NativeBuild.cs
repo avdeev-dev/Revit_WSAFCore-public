@@ -191,6 +191,7 @@ partial class Center {
  }
  static int PackagePortable(string[] args){
    string source=AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+   File.WriteAllText(Path.Combine(source,"PACKAGE_PORTABLE_ARGS.log"),string.Join("|",args??new string[0]));
    string log=Path.Combine(source,"PACKAGE_PORTABLE.log"),work=null,phase="initialization";
    try{
      bool offline=args.Contains("--no-download"),zipOnly=args.Contains("--zip-only");
