@@ -82,7 +82,7 @@ partial class Center : Window {
  }
  void SetReady(int p,string y,string v,string zip,string channel,string sha,string run){
    string hash=Hash(zip);
-   if(p==2&&pbAutoEnabled)TryQueueHot(zip,hash,y,v);
+   if(p==2&&pbAutoEnabled&&PBCordHotAllowed(p,channel,sha,run))TryQueueHot(zip,hash,y,v,sha,run);
    if(toolsAutoEnabled&&ToolsHotAllowed(p,channel,sha,run))try{QueueToolsHot(zip,hash,y,v);}catch(Exception ex){Log("WFAS_Tools: автоматическая отправка не выполнена: "+ex.Message);}
    Dispatcher.Invoke(new Action(()=>{readyProduct=p;readyYear=y;readyVersion=v;readyZip=zip;readyHash=hash;readyChannel=channel;readyCommit=sha;readyRun=run;if(p==projectIndex)year.SelectedItem=y;ReadyStatus();Go("Обзор");}));
  }
@@ -275,6 +275,9 @@ partial class Center : Window {
      w.projects.SelectedIndex=1;Need(!w.quickInstall.IsEnabled&&!w.quickPublish.IsEnabled&&w.cloudRepo.SelectedIndex==1,"Other product cannot use WFAS_Tools channels");
      Need(w.quickSourceInfo.Text.StartsWith("WFAS_Calculations")&&!w.quickSourceInfo.Text.Contains("WFAS_Tools")&&w.quickStableCard.Visibility==Visibility.Collapsed,"Calculations UI isolation");
      w.projects.SelectedIndex=2;Need(w.quickSourceInfo.Text.StartsWith("PBCord")&&w.quickOverviewTitle.Text=="PBCord"&&w.quickInstallTitle.Text.Contains("администратора")&&w.quickStableCard.Visibility==Visibility.Collapsed&&w.quickAlphaSelect.Visibility==Visibility.Collapsed&&w.cloudRepo.SelectedIndex==2,"PBCord UI isolation");
+     w.readyProduct=2;w.readyYear=(string)w.year.SelectedItem;w.readyZip="fixture.zip";w.readyVersion="0.7.2";w.readyChannel="local";w.readyCommit=w.readyRun="";w.QuickStatus();Need(!w.pbHot.IsEnabled,"Local PBCord package must not be queued with main provenance");
+     w.readyChannel="main";w.readyCommit=new string('a',40);w.readyRun="123";w.QuickStatus();Need(w.pbHot.IsEnabled,"Verified PBCord main package may queue hot update");
+     w.readyChannel="local";w.readyCommit=w.readyRun="";w.QuickStatus();
      w.projects.SelectedIndex=3;Need(w.quickSourceInfo.Text.StartsWith("WFAS_Core")&&w.quickRevitCard.Visibility==Visibility.Collapsed&&w.quickInstallCard.Visibility==Visibility.Collapsed&&!w.quickPublish.IsEnabled,"Core UI isolation");
      w.projects.SelectedIndex=0;Need(w.quickSourceInfo.Text.StartsWith("WFAS_Tools")&&w.quickStableCard.Visibility==Visibility.Visible&&w.quickAlphaSelect.Visibility==Visibility.Visible&&w.quickRevitCard.Visibility==Visibility.Visible,"Restore Tools UI");
      Need(w.toolsHot.Visibility==Visibility.Visible&&w.pbHot.Visibility==Visibility.Collapsed,"Tools hot UI isolation");
@@ -302,6 +305,7 @@ partial class Center : Window {
    }catch(Exception ex){Log("WFAS_Tools: "+ex.Message);}
  }
  static bool ToolsHotAllowed(int p,string channel,string sha,string run){return p==0&&channel=="Alpha"&&ValidSha(sha)&&Regex.IsMatch(run??"", @"\A[0-9]+\z");}
+ static bool PBCordHotAllowed(int p,string channel,string sha,string run){return p==2&&channel=="main"&&ValidSha(sha)&&Regex.IsMatch(run??"", @"\A[0-9]+\z");}
  TextBlock installedSummary=new TextBlock();
  bool ReadyForSelection(){return projectIndex<3&&readyProduct==projectIndex&&readyYear==(year.SelectedItem as string)&&!string.IsNullOrEmpty(readyZip);}
  Button developerChannelButton;
@@ -343,7 +347,7 @@ partial class Center : Window {
  }
  void QuickStatus(){
    if(quickDownload==null)return;
-   if(pbHot!=null){pbHot.IsEnabled=projectIndex==2&&ReadyForSelection()&&!busy;pbHot.Visibility=projectIndex==2?Visibility.Visible:Visibility.Collapsed;pbAuto.Visibility=pbHot.Visibility;if(pbStatus!=null)pbStatus.Visibility=pbHot.Visibility;}
+   if(pbHot!=null){pbHot.IsEnabled=ReadyForSelection()&&PBCordHotAllowed(projectIndex,readyChannel,readyCommit,readyRun)&&!busy;pbHot.Visibility=projectIndex==2?Visibility.Visible:Visibility.Collapsed;pbAuto.Visibility=pbHot.Visibility;if(pbStatus!=null)pbStatus.Visibility=pbHot.Visibility;}
    if(toolsHot!=null){
      var visibility=projectIndex==0?Visibility.Visible:Visibility.Collapsed;
      toolsHot.Visibility=toolsAuto.Visibility=toolsStatus.Visibility=toolsHotSummary.Visibility=visibility;
@@ -746,6 +750,7 @@ partial class Center : Window {
      File.WriteAllText(nextReq.StatusPath(hot),"activated\n4.5.9\n"+nextReq.Hash+"\nOK\n");
      bool wrongAck=false;try{ToolsStatusText(hot);}catch(InvalidOperationException){wrongAck=true;}Need(wrongAck,"Mismatched acknowledgement");
      Need(!ToolsHotAllowed(0,"local",new string('a',40),"1")&&!ToolsHotAllowed(0,"Stable",new string('a',40),"1")&&!ToolsHotAllowed(2,"Alpha",new string('a',40),"1")&&ToolsHotAllowed(0,"Alpha",new string('a',40),"1"),"Hot Alpha gate");
+     Need(!PBCordHotAllowed(2,"local",new string('a',40),"1")&&!PBCordHotAllowed(2,"main",new string('a',40),"")&&!PBCordHotAllowed(2,"Alpha",new string('a',40),"1")&&PBCordHotAllowed(2,"main",new string('a',40),"1"),"PBCord hot update requires verified main workflow provenance");
      string modeRoot=Path.Combine(root,"developer-mode");
      Need(!DeveloperAlpha(modeRoot,0,"2024"),"Stable is default");
      SetDeveloperAlpha(modeRoot,0,"2024",true);
@@ -1069,11 +1074,11 @@ partial class Center : Window {
    }catch(Exception ex){MessageBox.Show(ex.Message,"PBCord");}
  }
  void QueueSelectedHot(){
-   Need(projectIndex==2&&ReadyForSelection(),"Выберите проверенный пакет PBCord");
-   string zip=readyZip,h=readyHash,y=readyYear,v=readyVersion;
-   RunWork(()=>QueueHot(zip,h,y,v),false);
+   Need(projectIndex==2&&ReadyForSelection()&&PBCordHotAllowed(projectIndex,readyChannel,readyCommit,readyRun),"Для горячего обновления выберите успешную проверенную сборку PBCord из main. Локальный ZIP доступен только для полной установки.");
+   string zip=readyZip,h=readyHash,y=readyYear,v=readyVersion,sha=readyCommit,run=readyRun;
+   RunWork(()=>{string r="avdeev-dev/"+RepoNames[2];VerifyRun(r,run,"main",sha);Need(VersionAt(r,sha)==v,"Версия PBCord изменилась после выбора сборки");QueueHot(zip,h,y,v);},false);
  }
- void TryQueueHot(string zip,string h,string y,string v){try{QueueHot(zip,h,y,v);}catch(Exception ex){Log("PBCord: автоматическое обновление не поставлено в очередь: "+ex.Message);}}
+ void TryQueueHot(string zip,string h,string y,string v,string sha,string run){try{string r="avdeev-dev/"+RepoNames[2];VerifyRun(r,run,"main",sha);Need(VersionAt(r,sha)==v,"Версия PBCord изменилась после выбора сборки");QueueHot(zip,h,y,v);}catch(Exception ex){Log("PBCord: автоматическое обновление не поставлено в очередь: "+ex.Message);}}
  static void EnsurePbQueueAvailable(string root){
    string pending=Path.Combine(root,"pending.txt");SafePath(pending);
    if(!File.Exists(pending))return;
