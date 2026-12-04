@@ -130,6 +130,7 @@ jobs:
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'simple-approval-root'
+          $env:WFAS_SIMPLE_APPROVAL_ROOT = $root
           $id = [guid]::NewGuid().ToString('N')
           $job = Join-Path $root $id
           New-Item -ItemType Directory -Force $job | Out-Null
