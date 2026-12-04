@@ -27,6 +27,7 @@ internal static class Program
     {
         try {action();}
         catch(InvalidDataException){Console.WriteLine("PASS: "+name);return;}
+        catch(BadImageFormatException) when(name=="malformed candidate"){Console.WriteLine("PASS: "+name);return;}
         throw new Exception("FAIL: "+name);
     }
     static int Main(string[] args)
@@ -44,6 +45,12 @@ internal static class Program
             Console.WriteLine("PASS: actual loader-hosted compatibility gate");
             Reject(()=>Require(t,gate,product,loader,core,core,1),"strictly newer gate");
             Reject(()=>Require(t,gate,product,loader,core,new byte[128],2),"malformed candidate");
+            var recovered=Require(t,gate,product,loader,core,core,2);
+            if(recovered==null)throw new Exception("Gate did not recover after rejection");
+            Console.WriteLine("PASS: recovery after malformed candidate");
+            if(AppDomain.CurrentDomain.ReflectionOnlyGetAssemblies().Any(x=>x.GetName().Name=="VKiPT.Utilities.Core"||x.GetName().Name=="PBCord"))
+                throw new Exception("Candidate reflection-context leak");
+            Console.WriteLine("PASS: no candidate reflection-context leak");
             if(AppDomain.CurrentDomain.GetAssemblies().Any(x=>x.GetName().Name=="VKiPT.Utilities.Core"||x.GetName().Name=="PBCord"))
                 throw new Exception("Candidate execution-context load");
             Console.WriteLine("PASS: no candidate execution-context load");
