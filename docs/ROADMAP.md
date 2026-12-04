@@ -8,7 +8,8 @@
 - [x] Сохранить локальное подтверждение точных байтов WFAS-SIMPLE-1.
 - [x] Убрать MetadataWorkerPackage из исходников, компиляции, диагностики и NativeBuild Developer Center.
 - [x] Сохранить совместимость чтения старых snapshot-записей Worker без изменения старых установленных каталогов.
-- [x] Обновить Developer Center до 0.6.5 и локальную сборку через BUILD_DEVELOPER_CENTER.bat.
+- [x] Обновить Developer Center до 0.6.6 и локальную сборку через BUILD_DEVELOPER_CENTER.bat.
+- [x] Запретить PBCord hot update для локальных ZIP; требовать проверенный успешный workflow run ветки main, SHA и VERSION.
 - [x] Проверить Standalone EXE, Portable ZIP, Source ZIP, SHA256 и отсутствие MetadataWorker.
 - [x] Проверить Portable на Windows Server 2022 с очищенным системным PATH и запуском встроенных MinGit/GitHub CLI.
 - [x] Пройти 12/12 проверок текущих пакетов через Developer Center.
@@ -21,7 +22,8 @@
 - [x] Создать независимые public candidate repositories и отдельные candidate branches.
 - [x] Собрать и проверить пакеты WFAS_Tools 4.5.13, PBCord 0.7.2 и WFAS_Calculations 0.6.6 для Revit 2024–2027.
 - [x] Проверить внутренние и внешние SHA256 и отсутствие MetadataWorker во всех 12 пакетах.
-- [x] Собрать единый candidate distribution bundle: Developer Center Portable + 12 продуктовых ZIP + manifest/checksums (artifact `15852357553`, SHA256 `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`).
+- [x] Собрать единый candidate distribution bundle: Developer Center 0.6.6 Portable/Source + 12 продуктовых ZIP + manifest/checksums (artifact `15856390651`, SHA256 `58E136595FF2D0CAA1945492D870E20349C7B8592486AEA7FD2F5EAB3DC276AD`).
+- [x] Восстановить публичные каналы WFAS_Tools: Alpha → 4.5.13 candidate, Stable → 4.5.12 baseline; без тегов и GitHub Releases.
 - [ ] Проверить комплект на чистой Windows и подтвердить установку нужных продуктов.
 - [ ] Получить отдельное разрешение владельца на Stable, tags и GitHub Releases.
 

@@ -1,6 +1,6 @@
 # WFAS Hot Update Simple — candidate status
 
-Status: isolated development candidate. Stable, Alpha, private repositories and existing release branches remain unchanged. No live Revit activation or release acceptance is claimed.
+Status: isolated development candidate. No Stable release, tags or live Revit activation are claimed. Public WFAS_Tools Alpha/Stable branch refs point to the 4.5.13 candidate and 4.5.12 baseline; no product source was changed by creating those refs.
 
 ## Agreed design
 
@@ -14,11 +14,11 @@ The first migration package changes the Loader version and therefore requires a 
 
 ## Current candidate implementation
 
-- Developer Center candidate 0.6.5 removes the Developer Center's compile, packaging and install-time dependencies on MetadataWorker. It retains the self-contained runtime/MetadataApproval/MetadataApproval.exe PEReader helper, local WFAS-SIMPLE-1 receipt creation, exact baseline copy and queue publication.
+- Developer Center candidate 0.6.6 removes the Developer Center's compile, packaging and install-time dependencies on MetadataWorker. It retains the self-contained runtime/MetadataApproval/MetadataApproval.exe PEReader helper, local WFAS-SIMPLE-1 receipt creation, exact baseline copy and queue publication.
 - Developer Center's package allowlist rejects MetadataWorker entries. Legacy Worker directories already present in installations are deliberately left untouched; old backup snapshots containing the exact legacy Worker filenames remain readable, but new snapshots no longer manage those files.
 - Native Developer Center builds now report WorkerState=simple-external-approval for WFAS_Tools and PBCord, and not-applicable for WFAS_Calculations. No WORKER_RUNTIME_2024 setting or Worker source is required.
 - WFAS_Tools candidate 4.5.13 / Loader 4.5.13 uses the four-line request (id, archive hash, version, channel), validates the receipt in CoreLoader.InstallQueuedSimpleCompatible, and keeps legacy three-line requests on the old fallback.
-- PBCord candidate 0.7.2 / Loader 0.7.1 uses the five-line request (id, core hash, archive hash, version, channel), stores baseline.dll and receipt, verifies them on queue consumption and restart recovery, and preserves rollback to previously accepted in-session entries. Rollback to the installed baseline clears the active pointer.
+- PBCord candidate 0.7.2 / Loader 0.7.1 uses the five-line request (id, core hash, archive hash, version, channel), stores baseline.dll and receipt, verifies them on queue consumption and restart recovery, and preserves rollback to previously accepted in-session entries. Rollback to the installed baseline clears the active pointer. Developer Center 0.6.6 allows hot queue publication only for a successful, revalidated `main` workflow run; local ZIP imports are full-install-only and cannot be labelled as `main`.
 - WFAS_Calculations remains independent at 0.6.6; no Worker migration is required there.
 
 ## Verified CI results
@@ -35,16 +35,16 @@ The post-migration receipt smoke matrix is being rerun against the actual candid
 
 ## Remaining acceptance gates
 
-1. Finish the actual-candidate receipt matrix for both products and all four Revit years.
-2. Verify Developer Center CheckPackage and queue publication against the actual full Worker-free ZIPs, not only fixture ZIPs.
-3. Verify rollback/recovery behavior with the exact persisted request and baseline in Windows host tests.
-4. Perform closed-Revit installation of Developer Center 0.6.4 and the first product packages.
-5. Perform manual Revit acceptance for hot update, rollback, restart recovery and legacy queue rejection on supported Revit versions.
+1. Test Developer Center 0.6.6 Portable on a separate clean Windows 10/11 workstation.
+2. Perform closed-Revit full installation of the selected product/year packages and verify plugin loading in live Revit.
+3. Test backup and rollback from Developer Center snapshots for WFAS_Tools, PBCord and WFAS_Calculations.
+4. For WFAS_Tools, run the Alpha workflow on the public `Alpha` branch and test hot update only after a successful branch-bound package is available and the installed loader matches.
+5. PBCord 0.7.2 changes Loader to 0.7.1 and is a full-install candidate. Live PBCord hot update waits for a newer main-channel core package with the same installed loader. WFAS_Calculations remains full-install-only.
 
-Until these gates pass, do not merge to main/Alpha/Stable, publish a release or claim full migration completion.
+Until clean-Windows and live Revit acceptance pass, do not publish a Stable release or employee distribution.
 
 
-## Developer Center 0.6.5 migration checkpoint — 2026-12-04
+## Developer Center 0.6.6 migration checkpoint — 2026-12-04
 
 The Developer Center migration removes the legacy MetadataWorker package policy from its source, compiler inputs, package diagnostics, native build procedure and Portable/source archives. The external MetadataApproval PEReader helper remains the sole offline approval mechanism for Hot Update Simple. Legacy Worker source under `tools/MetadataWorker` is retained outside Developer Center as historical/optional source; it is not a dependency of the new route. Existing installed Worker folders are not deleted or overwritten by the new managed-file operations. The 12 product ZIP archives for Tools 4.5.13, PBCord 0.7.2 and Calculations 0.6.6 were reported as built and checked for outer/inner SHA256 and Worker absence; this does not replace Developer Center's own full-package validation, clean-Windows installation or manual Revit acceptance.
 
@@ -58,7 +58,7 @@ The Developer Center migration removes the legacy MetadataWorker package policy 
 - The integration workflow now includes a separate 12-case package-validation matrix for the current Tools 4.5.13, PBCord 0.7.2 and Calculations 0.6.6 packages. Its execution is pending.
 
 
-## Final Developer Center 0.6.5 validation — 2026-12-04
+## Final Developer Center 0.6.6 validation — 2026-12-04
 
 - Developer Center built through the actual `BUILD_DEVELOPER_CENTER.bat --compile-only` procedure.
 - Standalone EXE, MetadataApproval self-contained publish, self-test and UI smoke passed.
@@ -67,9 +67,9 @@ The Developer Center migration removes the legacy MetadataWorker package policy 
 - Developer Center accepted 12/12 current product packages: Tools 4.5.13, PBCord 0.7.2 and Calculations 0.6.6 for Revit 2024–2027.
 - Next-version integration passed 8/8 Tools/PBCord cases; external PEReader receipt preflight passed 8/8.
 
-Remaining acceptance is limited to a separate clean Windows 10/11 workstation, manual installation and update/rollback inside Revit, and assembly of the single candidate distribution bundle. No Stable release has been created.
+Remaining acceptance is limited to a separate clean Windows 10/11 workstation and manual installation/rollback inside Revit. The unified candidate bundle is complete. No Stable release has been created.
 
 
 ## Unified distribution bundle — 2026-12-04
 
-Developer Center 0.6.5 Portable/Source and all 12 current product ZIPs were assembled into one candidate artifact with package reports, manifest and checksums. [Download artifact 15852357553](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553). SHA256: `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`. The producing workflow passed 21/21 jobs; external PEReader receipt preflight passed 8/8. Manual Windows 10/11 workstation and live Revit acceptance remain pending; Stable is not published.
+Developer Center 0.6.6 Portable/Source and all 12 current product ZIPs were assembled into one candidate artifact with package reports, manifest and checksums. [Download artifact 15856390651](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47362546408/artifacts/15856390651). SHA256: `58E136595FF2D0CAA1945492D870E20349C7B8592486AEA7FD2F5EAB3DC276AD`. The producing workflow passed 21/21 jobs; external PEReader receipt preflight passed 8/8 in run `47362546447`. Manual Windows 10/11 workstation and live Revit acceptance remain pending; Stable is not published.

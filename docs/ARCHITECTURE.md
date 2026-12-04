@@ -40,3 +40,8 @@ WFAS Core остаётся центром стандартов и не загр�
 - `MetadataWorker` — legacy-исходник вне текущего пути. Он не компилируется и не упаковывается Developer Center; новые пакеты с Worker отклоняются. Старые установленные каталоги Worker не удаляются и не перезаписываются.
 
 SHA256 подтверждает целостность архива и его файлов, но сам по себе не доказывает личность издателя. Подпись и независимый каталог доверия не входят в упрощённый объём Public Distribution 1.0.
+
+
+## PBCord Hot Update provenance boundary — Developer Center 0.6.6
+
+A locally imported PBCord ZIP is a full-install candidate only. It must not be relabelled as a `main` package or enter the hot-update queue. PBCord hot queue publication requires a successful workflow run whose branch, commit SHA and version are revalidated immediately before publication. The product loader's existing `WFAS-SIMPLE-1` contract accepts only the `main` channel. This keeps local candidate/dev packages separate from the main-channel update contract.

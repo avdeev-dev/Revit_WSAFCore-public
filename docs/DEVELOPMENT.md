@@ -21,7 +21,7 @@
 - Core / Tools / PBCord: `dev/hot-update-simple-candidate`.
 - Calculations: `dev/hot-update-lite-build-baseline-candidate`.
 
-Зафиксированные версии: WFAS_Tools 4.5.13, PBCord 0.7.2, WFAS_Calculations 0.6.6; Developer Center 0.6.5. Перед следующим изменением заново проверить HEAD, VERSION и документацию соответствующего репозитория.
+Зафиксированные версии: WFAS_Tools 4.5.13, PBCord 0.7.2, WFAS_Calculations 0.6.6; Developer Center 0.6.6. В публичном WFAS_Tools созданы ветки Alpha (4.5.13) и Stable (4.5.12); теги и Releases не создавались. Перед следующим изменением заново проверить HEAD, VERSION и документацию соответствующего репозитория.
 
 Последняя автоматическая приёмка Core-кандидата:
 
@@ -35,4 +35,4 @@
 
 ## Distribution bundle completion — 2026-12-04
 
-The unified candidate distribution workflow completed 21/21 jobs successfully. The bundle includes Developer Center 0.6.5 Portable/Source, all 12 current product/year ZIPs, validation/build reports, manifest and SHA256 sums. Artifact: [15852357553](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553). SHA256: `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`. External PEReader receipt matrix passed 8/8. Remaining acceptance is on a separate clean Windows 10/11 workstation and in live Revit; Stable must remain unchanged until owner approval.
+The unified candidate distribution workflow completed 21/21 jobs successfully. The bundle includes Developer Center 0.6.6 Portable/Source, all 12 current product/year ZIPs, validation/build reports, manifest and SHA256 sums. Artifact: [15856390651](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47362546408/artifacts/15856390651). SHA256: `58E136595FF2D0CAA1945492D870E20349C7B8592486AEA7FD2F5EAB3DC276AD`. External PEReader receipt matrix passed 8/8 in run `47362546447`. Remaining acceptance is on a separate clean Windows 10/11 workstation and in live Revit; Stable is not published.

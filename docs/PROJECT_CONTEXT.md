@@ -16,12 +16,12 @@ Shared code is adopted by a product only through an explicit, reviewed, version-
 
 | Repository | Candidate branch | Product version | Last verified source before this Core change |
 |---|---|---:|---|
-| Revit_WSAFCore-public | `dev/hot-update-simple-candidate` | Core 0.1.0 / Developer Center 0.6.5 candidate | `7a527169250042c69cf4ccefffeb454c62f09cde` |
+| Revit_WSAFCore-public | `dev/hot-update-simple-candidate` | Core 0.1.0 / Developer Center 0.6.6 candidate | `3c4ca0bcc1c78e8d81ff38d92d83263e422d3282` |
 | Revit_WSAFTools-public | `dev/hot-update-simple-candidate` | 4.5.13 | `1587723ec193ce671500337726abcea82c4d617a` |
 | Revit_PBCord-public | `dev/hot-update-simple-candidate` | 0.7.2 | `c75c89cf348602a9d838d57b450ebea7da6fbf3f` |
 | Revit_WSAFCalculations-public | `dev/hot-update-lite-build-baseline-candidate` | 0.6.6 | `52fdf1ca018e9848a4527445117f70b2f2aa5ce0` |
 
-These are candidate branches only. Do not publish Stable or modify main/Alpha/Stable as part of this migration. PBCord's separate acceptance work must not be overwritten or merged by Core maintenance.
+Candidate source branches remain as listed. In the public WFAS_Tools repository, branch pointers were created: `Alpha` → candidate commit `1587723ec193ce671500337726abcea82c4d617a` (4.5.13), and `Stable` → baseline commit `4debf21c7bff3cc6e366b3aad2d400fb176d10a1` (4.5.12). No product source commits, tags or GitHub Releases were added by this branch setup. PBCord and Calculations remain main-only. Do not merge/promote candidates or publish Stable without explicit approval. PBCord's separate acceptance work must not be overwritten or merged by Core maintenance.
 
 ## Hot Update Simple architecture
 
@@ -36,7 +36,7 @@ These are candidate branches only. Do not publish Stable or modify main/Alpha/St
 
 The legacy `tools/MetadataWorker` source is retained separately as historical/optional source. It is not part of Hot Update Simple, the Developer Center build, Developer Center Portable/source archives or new product packages. Developer Center rejects new Worker-bearing packages. Existing installed Worker directories are not modified by the new managed-file set; legacy backup snapshot entries are accepted only for the exact known old filenames and are not restored or rewritten by the new route.
 
-## Developer Center 0.6.5 scope
+## Developer Center 0.6.6 scope
 
 Remove the Developer Center's legacy Worker compile, packaging, package-inspection and native-build dependencies. Keep the external MetadataApproval helper, local receipt creation, exact baseline copy, package allowlist, queue serialization and existing backup/rollback behavior. Native package reports use `WorkerState=simple-external-approval` for WFAS_Tools and PBCord, and `not-applicable` for Calculations.
 
@@ -47,9 +47,9 @@ Separate evidence into source review, compilation, automated tests, package vali
 
 ## Последнее подтверждённое состояние — 2026-12-04
 
-Core candidate source перед этим обновлением документации: `259d2e3edfffc8e5c27e293f8c6a0711e9e6e579`. Developer Center 0.6.5 собран через локальный batch build; Standalone/Portable и Source ZIP прошли автоматические проверки. Текущие продуктовые версии прошли 12/12 полных package-check, интеграция Tools/PBCord — 8/8, внешний PEReader receipt — 8/8. Актуальные ссылки на run ID, артефакт и незакрытые ручные gates находятся в `PUBLIC_PREFLIGHT.md`.
+Core candidate source перед этим обновлением документации: `3c4ca0bcc1c78e8d81ff38d92d83263e422d3282`. Developer Center 0.6.6 собран через локальный batch build; Standalone/Portable и Source ZIP прошли автоматические проверки. Текущие продуктовые версии прошли 12/12 полных package-check, интеграция Tools/PBCord — 8/8, внешний PEReader receipt — 8/8. PBCord локальный импорт переведён в режим полной установки без права публиковать hot-update как main. Подробные run ID и оставшиеся ручные gates находятся в `PUBLIC_PREFLIGHT.md`.
 
 
 ## Unified candidate distribution artifact
 
-The current distribution candidate is assembled as one checksummed bundle: [artifact 15852357553](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553), SHA256 `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`. It contains Developer Center 0.6.5 Portable/Source, WFAS_Tools 4.5.13, PBCord 0.7.2 and WFAS_Calculations 0.6.6 for Revit 2024–2027, package reports and checksums. The candidate is not a Stable release.
+The current distribution candidate is assembled as one checksummed bundle: [artifact 15856390651](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47362546408/artifacts/15856390651), SHA256 `58E136595FF2D0CAA1945492D870E20349C7B8592486AEA7FD2F5EAB3DC276AD`. It contains Developer Center 0.6.6 Portable/Source, WFAS_Tools 4.5.13, PBCord 0.7.2 and WFAS_Calculations 0.6.6 for Revit 2024–2027, package reports and checksums. The candidate is not a Stable release.
