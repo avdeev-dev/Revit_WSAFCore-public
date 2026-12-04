@@ -1,0 +1,49 @@
+name: Update 2.0 ecosystem package acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: ['dev/update-2.0']
+    paths:
+      - 'tools/Update2Acceptance/**'
+      - '.github/workflows/update2-ecosystem.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        year: ['2024', '2025', '2026', '2027']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Retrieve only pinned successful candidate artifacts
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $products=Get-Content tools/Update2Acceptance/products.json -Raw | ConvertFrom-Json
+          foreach($p in $products){
+            $raw=gh api "repos/$($p.repository)/actions/runs/$($p.run)"
+            if($LASTEXITCODE -ne 0){throw 'Run metadata unavailable'}
+            $r=$raw | ConvertFrom-Json
+            if($r.head_sha -cne $p.commit -or $r.head_branch -cne 'dev/update-2.0' -or $r.conclusion -ne 'success'){throw 'Run provenance mismatch'}
+            $name="$($p.artifact)${{ matrix.year }}"
+            gh run download $p.run --repo $p.repository --name $name --dir "candidate-input/$($p.product)"
+            if($LASTEXITCODE -ne 0){throw "Cannot download $name"}
+          }
+      - name: Verify exact DLL-only packages and merge disjoint migration folders
+        shell: pwsh
+        run: |
+          python tools/Update2Acceptance/audit.py --year ${{ matrix.year }} --input candidate-input --output "WFAS-Update2-Revit${{ matrix.year }}" --pe assembly-audit
+          if($LASTEXITCODE -ne 0){throw 'Ecosystem audit failed'}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS-Update2-ECOSYSTEM-CANDIDATE-Revit${{ matrix.year }}
+          path: WFAS-Update2-Revit${{ matrix.year }}/
+          if-no-files-found: error
