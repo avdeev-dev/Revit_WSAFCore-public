@@ -1096,7 +1096,7 @@ partial class Center : Window {
  // WFAS_Tools uses full ZIP, hex SHA-256 and version; PBCord uses a different protocol.
  sealed class ToolsHotRequest{
    public string Id,Hash,Version,Channel;
-    public string Text{get{return Id+"\n"+Hash+"\n"+Version+"\n"+Channel+"\n";}}
+    public string Text{get{return Channel==null?Id+"\n"+Hash+"\n"+Version+"\n":Id+"\n"+Hash+"\n"+Version+"\n"+Channel+"\n";}}
    public string StatusPath(string root){return Path.Combine(root,"status_"+Id+".txt");}
  }
  static string ToolsHotRoot(string y){
@@ -1200,7 +1200,7 @@ partial class Center : Window {
          input.CopyTo(output);output.Flush(true);
        }
        Need(Hash(copy).Equals(request.Hash,StringComparison.OrdinalIgnoreCase),"SHA256 ZIP изменился после проверки");
-       Directory.CreateDirectory(stage);ExtractChecked(copy,stage);verify(stage);Directory.Delete(stage,true);
+       Directory.CreateDirectory(stage);ExtractChecked(copy,stage);verify(stage);if(approve!=null)approve(stage,job,id,copy);Directory.Delete(stage,true);
        string temp=Path.Combine(job,"request.tmp");
        using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
          byte[] data=new UTF8Encoding(false).GetBytes(request.Text);
