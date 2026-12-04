@@ -211,7 +211,7 @@ jobs:
         shell: pwsh
         run: |
           $dcVersion = (Get-Content 'core/tools/DeveloperCenter/VERSION.txt' -Raw).Trim()
-          if ($dcVersion -ne '0.6.5') { throw "Unexpected Developer Center version: $dcVersion" }
+          if ($dcVersion -ne '0.6.6') { throw "Unexpected Developer Center version: $dcVersion" }
           Push-Location core/tools/DeveloperCenter
           $fx = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
           $csc = Join-Path $fx 'csc.exe'
@@ -299,7 +299,7 @@ jobs:
           pattern: WFAS-Current-Package-Check-*
           path: package-artifacts
           merge-multiple: false
-      - name: Download the validated Developer Center 0.6.5 artifact
+      - name: Download the validated Developer Center 0.6.6 artifact
         uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
         with:
           name: WFAS-Developer-Center
@@ -312,7 +312,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $dcRoot = 'developer-center-artifact'
           $dcVersion = (Get-Content (Join-Path $dcRoot 'VERSION.txt') -Raw).Trim()
-          if ($dcVersion -ne '0.6.5') { throw "Unexpected Developer Center version: $dcVersion" }
+          if ($dcVersion -ne '0.6.6') { throw "Unexpected Developer Center version: $dcVersion" }
           $dcPortable = Get-ChildItem $dcRoot -Recurse -File -Filter '*Portable*.zip' | Select-Object -First 1
           $dcSource = Get-ChildItem $dcRoot -Recurse -File -Filter '*Source*.zip' | Select-Object -First 1
           if (!$dcPortable -or !$dcSource) { throw 'Developer Center Portable or Source ZIP missing' }
@@ -377,7 +377,7 @@ jobs:
             'Candidate bundle only. Stable branches, tags and GitHub Releases are unchanged.',
             '',
             '## Developer Center',
-            '- Version: 0.6.5',
+            '- Version: 0.6.6',
             '- Portable archive and Source ZIP are included under DeveloperCenter/.',
             '- Developer Center build run: 47353792233; artifact: 15851152345.',
             '',
