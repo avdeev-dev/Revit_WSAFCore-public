@@ -707,7 +707,13 @@ partial class Center : Window {
      string pbCore=Path.Combine(pbStage,"PBCord.dll");File.WriteAllBytes(pbCore,new byte[]{1,2,3});
      PublishPbPointer(pb,pbNext,pbCore);
      var pbRows=File.ReadAllLines(pbPending);
-     Need(pbRows.Length==2&&pbRows[0]==pbNext&&pbRows[1]=="A5BYxvLAy0ksUzsKTRTvd8wPeKvMztUofYShogEc+4E=","PBCord loader wire protocol");
+     Need(pbRows.Length==2&&pbRows[0]==pbNext&&pbRows[1]=="A5BYxvLAy0ksUzsKTRTvd8wPeKvMztUofYShogEc+4E=","PBCord legacy wire protocol");
+     string pbSimpleId=Guid.NewGuid().ToString("N");
+     PublishPbPointer(pb,pbSimpleId,pbCore,new string('A',64),"0.7.2","main");
+     var pbSimpleRows=File.ReadAllLines(pbPending);
+     Need(pbSimpleRows.Length==5&&pbSimpleRows[0]==pbSimpleId&&pbSimpleRows[2]==new string('A',64)&&pbSimpleRows[3]=="0.7.2"&&pbSimpleRows[4]=="main","PBCord Simple wire protocol");
+     File.WriteAllText(Path.Combine(pb,"status_"+pbSimpleId+".txt"),"activated");
+     EnsurePbQueueAvailable(pb);
      string pbPackage=Path.Combine(root,"pb-package");Directory.CreateDirectory(Path.Combine(pbPackage,"PBCord"));
      WritePbFixtureAssembly(Path.Combine(pbPackage,@"PBCord\PBCord.dll"),new Version(0,7,1,0));
      WritePbFixtureAssembly(Path.Combine(pbPackage,@"PBCord\PBCord.Loader.dll"),new Version(0,7,0,0));
@@ -1051,7 +1057,7 @@ partial class Center : Window {
    var rows=HotLines(ReadHotSmall(pending));Guid old=Guid.Empty;
    Need((rows.Length==2||rows.Length==5)&&Guid.TryParseExact(rows[0],"N",out old)&&old!=Guid.Empty,"Некорректная очередь PBCord");
    Need(Convert.FromBase64String(rows[1]).Length==32,"Некорректный SHA256 PBCord");
-   if(rows.Length==5)Need(Regex.IsMatch(rows[2],@"\\A[0-9A-F]{64}\\z")&&Regex.IsMatch(rows[3],@"\\A[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}\\z")&&rows[4]=="main","Некорректный WFAS-SIMPLE запрос PBCord");
+   if(rows.Length==5)Need(Regex.IsMatch(rows[2],@"\A[0-9A-F]{64}\z")&&Regex.IsMatch(rows[3],@"\A[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\z")&&rows[4]=="main","Некорректный WFAS-SIMPLE запрос PBCord");
    string ack=Path.Combine(root,"status_"+old.ToString("N")+".txt");
    Need(File.Exists(ack),"Дождитесь обработки предыдущего обновления PBCord");
    string state=ReadHotSmall(ack).Trim();
