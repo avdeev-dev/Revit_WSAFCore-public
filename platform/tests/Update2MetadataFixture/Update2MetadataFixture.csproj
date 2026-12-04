@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0;net10.0</TargetFrameworks>
+    <FixtureProduct Condition="'$(FixtureProduct)' == ''">WFAS_Tools</FixtureProduct>
+    <FixtureRole Condition="'$(FixtureRole)' == ''">Core</FixtureRole>
+    <FixtureYear Condition="'$(FixtureYear)' == ''">2024</FixtureYear>
+    <FixtureVersion Condition="'$(FixtureVersion)' == ''">2.0.1</FixtureVersion>
+    <Version>$(FixtureVersion)</Version>
+    <AssemblyVersion>$(FixtureVersion).0</AssemblyVersion>
+    <AssemblyName Condition="'$(FixtureProduct)' == 'WFAS_Tools' and '$(FixtureRole)' == 'Loader'">VKiPT.Utilities</AssemblyName>
+    <AssemblyName Condition="'$(FixtureProduct)' == 'WFAS_Tools' and '$(FixtureRole)' == 'Core'">VKiPT.Utilities.Core</AssemblyName>
+    <AssemblyName Condition="'$(FixtureProduct)' == 'PBCord' and '$(FixtureRole)' == 'Loader'">PBCord.Loader</AssemblyName>
+    <AssemblyName Condition="'$(FixtureProduct)' == 'PBCord' and '$(FixtureRole)' == 'Core'">PBCord</AssemblyName>
+    <FixtureRevision Condition="'$(FixtureProduct)' == 'WFAS_Tools'">1</FixtureRevision>
+    <FixtureRevision Condition="'$(FixtureProduct)' == 'PBCord'">2</FixtureRevision>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'"><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="[1.0.3]" PrivateAssets="all"/></ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>RevitVersion</_Parameter1><_Parameter2>$(FixtureYear)</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>WFASHotContractSchema</_Parameter1><_Parameter2>1</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>WFASHotContractProduct</_Parameter1><_Parameter2>$(FixtureProduct)</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>WFASHotContractRevision</_Parameter1><_Parameter2>$(FixtureRevision)</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(FixtureProduct)' == 'PBCord'"><_Parameter1>PBCordHotContract</_Parameter1><_Parameter2>2</_Parameter2></AssemblyAttribute>
+    <EmbeddedResource Include="contract-$(FixtureYear).txt" LogicalName="VKiPT.HotContract" Condition="'$(FixtureProduct)' == 'WFAS_Tools'"/>
+  </ItemGroup>
+</Project>

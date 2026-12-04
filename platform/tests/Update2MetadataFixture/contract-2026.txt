@@ -1,0 +1,11 @@
+Revit=2026
+FixtureRow0=1
+FixtureRow1=1
+FixtureRow2=1
+FixtureRow3=1
+FixtureRow4=1
+FixtureRow5=1
+FixtureRow6=1
+FixtureRow7=1
+FixtureRow8=1
+FixtureRow9=1
