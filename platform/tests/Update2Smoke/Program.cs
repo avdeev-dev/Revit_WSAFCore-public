@@ -30,6 +30,13 @@ static class Program
         Check(K(current,current)==UpdateKind.None,"same release");
         Check(K(current,R(2,'2'))==UpdateKind.Reject,"same version altered");
         Check(K(R(1,product:"WFAS_Calculations"),R(2,'2',core:'3',product:"WFAS_Calculations"))==UpdateKind.NextStart,"calculations full-only");
+        var calcA=R(1,product:"WFAS_Calculations",contract:2);
+        var calcB=R(2,'2',core:'3',product:"WFAS_Calculations",contract:2);
+        Check(K(calcA,calcB)==UpdateKind.Hot,"calculations reviewed hot contract 2");
+        Check(K(calcA,calcB,metadata:false)==UpdateKind.NextStart,"calculations metadata failure requires restart");
+        Check(K(calcA,R(2,'2',core:'3',product:"WFAS_Calculations",contract:3))==UpdateKind.NextStart,"calculations contract change requires restart");
+        var calcTrial=new VersionState(calcA).Stage(calcB,Channel.Alpha,true,true).BeginTrial(calcB,Channel.Alpha,true,true,false,true).Confirm(calcB);
+        Check(calcTrial.Rollback(calcA,true,false,true).Active.Equals(calcA),"calculations contract 2 accepted hot rollback");
         Reject(()=>R(2,archive:'z'),"invalid digest");
         Reject(()=>new VersionState(current,pending:next),"pending mode required");
         var initial=new VersionState(current,old);

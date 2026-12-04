@@ -58,7 +58,7 @@ namespace WFAS.Update
             if(candidate.Version==active.Version)return candidate.Equals(active)?UpdateKind.None:UpdateKind.Reject;
             if(candidate.Version<active.Version)return UpdateKind.Reject;
             if(candidate.BootstrapHash!=active.BootstrapHash)return UpdateKind.MigrationRequired;
-            if(active.Product=="WFAS_Calculations"||candidate.Contract!=active.Contract||
+            if((active.Product=="WFAS_Calculations"&&active.Contract!=2)||candidate.Contract!=active.Contract||
                 candidate.LoaderHash!=active.LoaderHash||candidate.DependencyHash!=active.DependencyHash||
                 candidate.CoreHash==active.CoreHash||!hotMetadataCompatible)return UpdateKind.NextStart;
             return UpdateKind.Hot;
@@ -167,7 +167,7 @@ namespace WFAS.Update
         public VersionState Rollback(ReleaseIdentity reverifiedPrevious,bool verified,bool atNextStart,bool safeHotRollback)
         {
             if(!verified||Trial!=null||Pending!=null||Previous==null||!Previous.Equals(reverifiedPrevious)||
-                (!atNextStart&&(!safeHotRollback||Active.Product=="WFAS_Calculations"||
+                (!atNextStart&&(!safeHotRollback||(Active.Product=="WFAS_Calculations"&&Active.Contract!=2)||
                     Active.Channel!=Previous.Channel||Active.LoaderHash!=Previous.LoaderHash||Active.DependencyHash!=Previous.DependencyHash||Active.Contract!=Previous.Contract)))
                 throw new InvalidOperationException("Rollback not eligible");
             return new VersionState(Previous,Active,blockedKeys:BlockedKeys,allowMixedChannels:MixedChannels);
