@@ -251,6 +251,18 @@ namespace WFAS.Update
                     var next=current.RecoverInterruptedTrial();Save(next,false);return next;
                 }
             }
+            // Used by startup under the same store lease as trial pin
+            // publication. Only a sharing conflict defers recovery; errors
+            // reading/writing state propagate instead of masking corruption.
+            internal bool TryRecoverUnpinnedTrial()
+            {
+                var current=ReadState();if(current.Trial==null)return true;
+                FileStream pin;
+                try{pin=Lock(s.PinPath(current.Trial.Key),FileShare.None);}
+                catch(IOException){return false;}
+                using(pin){Save(current.RecoverInterruptedTrial(),false);return true;}
+            }
+            public string VerifiedLoader(ReleaseIdentity id)=>VerifiedFile(id,s.layout.LoaderPath);
             public VersionState Rollback(ReleaseIdentity exact,bool approved,bool atNextStart,bool safeHot)
             {
                 var next=ReadState().Rollback(exact,approved,atNextStart,safeHot);Save(next,false);return next;

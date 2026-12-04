@@ -14,6 +14,7 @@ static class Program
         =>UpdatePolicy.Evaluate(a,b,channel,verified,metadata);
     static int Main(string[] args)
     {
+        if(args.Length==3&&args[0]=="--bootstrap-child")return BootstrapTests.Child(args[1],args[2]);
         var old=R(1);var current=R(2,'f',core:'1');var next=R(3,'2',core:'3');var future=R(4,'4',core:'5');
         Check(K(current,next)==UpdateKind.Hot,"compatible core");
         Check(K(current,R(3,'2',loader:'0'))==UpdateKind.NextStart,"loader changed");
@@ -72,6 +73,7 @@ static class Program
         Console.WriteLine("PASS "+count+" assertions; pure policy only, not runtime Revit acceptance.");
         PackageTests.Run();
         StorageTests.Run();
+        BootstrapTests.Run();
         GitHubTests.Run().GetAwaiter().GetResult();
         if(args.Length!=1)throw new ArgumentException("Producer fixture folder required");
         ProducerTests.Run(args[0]);

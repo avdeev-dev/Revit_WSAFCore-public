@@ -70,3 +70,7 @@
 ## WFAS Update 2.0 — новая ветка
 
 [План и контракт](UPDATE_2.md) уточняет EXE-Free Client: пользователь подтвердил допустимость автоматического обновления DLL. Постоянный Bootstrap выбирает заранее проверенный версионный каталог при следующем запуске, без ручного копирования при штатном полном обновлении. Хранение: активная и предыдущая принятая версии, одно ожидающее обновление; мягкий лимит 50 MiB на продукт и год Revit. Первая миграция Bootstrap остаётся отдельной. На ветке `dev/update-2.0` начата реализация общего policy-модуля; действующие продуктовые ветки и релизы не изменены.
+
+## Update 2.0 checkpoint
+
+Common policy, package verifier/producer, disk storage and GitHub release reader/tag binding passed their separate host tests. Startup coordinator added on dev/update-2.0; real Revit adapters and activation tests remain open. No product releases or Stable changed.
