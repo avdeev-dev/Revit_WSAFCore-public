@@ -74,6 +74,13 @@ jobs:
           if (!(Get-ChildItem $portableCheck -Recurse -Filter 'WFAS_Developer_Center.exe')) { throw 'Portable Developer Center EXE missing' }
           if (!(Get-ChildItem $portableCheck -Recurse -Filter 'MetadataApproval.exe')) { throw 'Portable MetadataApproval helper missing' }
           if (Get-ChildItem $portableCheck -Recurse -File | Where-Object { $_.Name -like 'MetadataWorker*' }) { throw 'Legacy MetadataWorker found in Portable Developer Center' }
+          $portableExe = Get-ChildItem $portableCheck -Recurse -File -Filter 'WFAS_Developer_Center.exe' | Select-Object -First 1
+          Push-Location (Split-Path $portableExe.FullName)
+          & $portableExe.FullName --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted Portable self-test failed' }
+          & $portableExe.FullName --runtime-test
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted Portable MinGit/GitHub CLI smoke test failed' }
+          Pop-Location
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: WFAS-Developer-Center
