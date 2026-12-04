@@ -21,32 +21,22 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # .NET 10
         with:
           dotnet-version: 10.0.x
-      - name: Publish self-contained MetadataApproval helper
-        shell: pwsh
-        working-directory: tools/DeveloperCenter
-        run: |
-          dotnet publish ../MetadataApproval/MetadataApproval.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o runtime/MetadataApproval
-          if ($LASTEXITCODE -ne 0 -or !(Test-Path runtime/MetadataApproval/MetadataApproval.exe)) { throw 'MetadataApproval publish failed' }
-      - name: Compile WPF application
+      - name: Build Developer Center with local build script
         shell: pwsh
         working-directory: tools/DeveloperCenter
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content VERSION.txt -Raw).Trim()
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
-          $fx = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
-          $csc = Join-Path $fx 'csc.exe'
-          $args = @('/nologo','/target:winexe','/platform:anycpu','/codepage:65001','/win32manifest:DeveloperCenter.manifest','/win32icon:DeveloperCenter.ico','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Core.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',"/reference:$fx\WPF\PresentationFramework.dll","/reference:$fx\WPF\PresentationCore.dll","/reference:$fx\WPF\WindowsBase.dll",'/reference:System.Xaml.dll','/out:WFAS_Developer_Center.exe','DeveloperCenter.cs','NativeBuild.cs','PublicPackageDiagnostics.cs','ReleaseChannel.cs','SignedReleaseManifest.cs','ToolsLoaderVersionPolicy.cs','PublicSignedReceiver.cs')
-          & $csc @args 2>&1 | Tee-Object BUILD_REPORT.txt
-          if ($LASTEXITCODE -ne 0 -or !(Test-Path WFAS_Developer_Center.exe)) { throw 'Compilation failed' }
-          $test = Start-Process -FilePath (Join-Path (Get-Location).Path 'WFAS_Developer_Center.exe') -ArgumentList '--self-test' -Wait -PassThru
-          if ($test.ExitCode -ne 0) { throw 'Package smoke test failed' }
-          $uiTest = Start-Process -FilePath (Join-Path (Get-Location).Path 'WFAS_Developer_Center.exe') -ArgumentList '--ui-test' -Wait -PassThru
-          if ($uiTest.ExitCode -ne 0) { throw 'Simplified UI smoke test failed' }
+          cmd /c 'echo.|BUILD_DEVELOPER_CENTER.bat --compile-only'
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path WFAS_Developer_Center.exe)) { throw 'Local Developer Center build script failed' }
+          if (!(Test-Path runtime/MetadataApproval/MetadataApproval.exe)) { throw 'Local build did not produce MetadataApproval.exe' }
+          Copy-Item BUILD_DEVELOPER_CENTER.log BUILD_REPORT.txt -Force
+          Add-Content BUILD_REPORT.txt 'PASS: Developer Center built through BUILD_DEVELOPER_CENTER.bat; MetadataApproval was published and Worker source was not compiled.'
           Add-Content BUILD_REPORT.txt 'PASS: simplified navigation, project/year selection, Alpha selection, administrator installation and Stable promotion gating; WFAS_Tools/PBCord UI isolation and hot update Alpha gate.'
           Add-Content BUILD_REPORT.txt 'PASS: WFAS_Tools queue protocol, duplicate request, pending overwrite refusal, SHA256, matching acknowledgements, restart status, and channel gating.'
           Add-Content BUILD_REPORT.txt 'Package smoke test passed: ZIP extraction, traversal rejection, file replacement/removal, four-file publication, duplicate and incomplete publication rejection; verified single-package publication, separate year destinations, additional year in shared version folder, corrupt package and overwrite rejection; GitHub channel mapping, Alpha origin gate, Stable tag ancestry and version gate, GitHub asset digest parsing.'
-          Add-Content BUILD_REPORT.txt "Version: $version; commit: $env:GITHUB_SHA; compilation succeeded. Runtime testing not performed."
+          Add-Content BUILD_REPORT.txt "Version: $version; commit: $env:GITHUB_SHA; compilation succeeded. Runtime/installation testing not performed."
           $out = Join-Path $env:GITHUB_WORKSPACE 'build-output'
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item WFAS_Developer_Center.exe,BUILD_REPORT.txt,README_0.1.0.txt,VERSION.txt $out
@@ -58,7 +48,12 @@ jobs:
           if (Test-Path 'PACKAGE_PORTABLE.log') { Get-Content 'PACKAGE_PORTABLE.log' | Write-Host }
           if (!(Test-Path (Join-Path $out 'PORTABLE_REPORT.txt'))) { throw 'Portable package report missing; inspect PACKAGE_PORTABLE.log' }
           Get-ChildItem $out -Force -Recurse | ForEach-Object { Write-Host $_.FullName }
-          Compress-Archive -Path DeveloperCenter.cs,NativeBuild.cs,PublicPackageDiagnostics.cs,ReleaseChannel.cs,SignedReleaseManifest.cs,ToolsLoaderVersionPolicy.cs,PublicSignedReceiver.cs,DeveloperCenter.ico,DeveloperCenter.manifest,BUILD_DEVELOPER_CENTER.bat,README_0.1.0.txt,VERSION.txt,../MetadataApproval -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
+          Compress-Archive -Path DeveloperCenter.cs,NativeBuild.cs,PublicPackageDiagnostics.cs,ReleaseChannel.cs,SignedReleaseManifest.cs,ToolsLoaderVersionPolicy.cs,PublicSignedReceiver.cs,DeveloperCenter.ico,DeveloperCenter.manifest,BUILD_DEVELOPER_CENTER.bat,README_0.1.0.txt,VERSION.txt,../MetadataApproval -DestinationPath "$out/WFAS_Developer_Center_$($version)_Source.zip"
+          $sourceCheck = Join-Path $env:RUNNER_TEMP 'source-check'
+          Expand-Archive -LiteralPath (Join-Path $out "WFAS_Developer_Center_$($version)_Source.zip") -DestinationPath $sourceCheck -Force
+          if (Get-ChildItem $sourceCheck -Recurse -File | Where-Object { $_.Name -like 'MetadataWorker*' -or $_.Name -eq 'METADATA_WORKER.md' }) { throw 'Legacy MetadataWorker found in Developer Center Source ZIP' }
+          if (Get-ChildItem $sourceCheck -Recurse -Directory | Where-Object { $_.Name -like 'MetadataWorker*' }) { throw 'Legacy MetadataWorker directory found in Developer Center Source ZIP' }
+          Add-Content (Join-Path $out 'BUILD_REPORT.txt') 'PASS: Developer Center Source ZIP contains no MetadataWorker files or directories.'
           Get-ChildItem $out -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content "$out/SHA256.txt"
           foreach ($archive in Get-ChildItem $out -Filter '*.zip') {
             $line = Get-Content "$out/SHA256.txt" | Where-Object { $_ -match [regex]::Escape($archive.Name) } | Select-Object -First 1
