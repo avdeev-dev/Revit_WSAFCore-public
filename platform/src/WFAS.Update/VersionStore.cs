@@ -334,7 +334,8 @@ namespace WFAS.Update
                         }else{
                             bytes=checked(bytes+new FileInfo(item.Key).Length);
                         }
-                    }catch(IOException){complete=false;}
+                    }catch(InvalidDataException){complete=false;}
+                    catch(IOException){complete=false;}
                     catch(UnauthorizedAccessException){complete=false;}
                     catch(ArgumentException){complete=false;}
                     catch(OverflowException){bytes=long.MaxValue;complete=false;break;}
