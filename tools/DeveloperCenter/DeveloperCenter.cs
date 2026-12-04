@@ -1095,7 +1095,8 @@ partial class Center : Window {
  }
  // WFAS_Tools uses full ZIP, hex SHA-256 and version; PBCord uses a different protocol.
  sealed class ToolsHotRequest{
-   public string Id,Hash,Version;
+   public string Id,Hash,Version,Channel;
+    public string Text{get{return Id+"\n"+Hash+"\n"+Version+"\n"+Channel+"\n";}}
    public string StatusPath(string root){return Path.Combine(root,"status_"+Id+".txt");}
  }
  static string ToolsHotRoot(string y){
@@ -1155,13 +1156,28 @@ partial class Center : Window {
    Need(File.Exists(installed)&&System.Reflection.AssemblyName.GetAssemblyName(installed).Version>=new Version(4,5,8,0),"Сначала установите WFAS_Tools 4.5.8 или новее при закрытом Revit");
    Need(File.Exists(core)&&FileVersionInfo.GetVersionInfo(installed).ProductName=="VKiPT Utilities Revit "+y&&FileVersionInfo.GetVersionInfo(core).ProductName=="VKiPT Utilities Revit "+y,"Неверная или неполная установка WFAS_Tools");
    Need(new Version(v+".0")>System.Reflection.AssemblyName.GetAssemblyName(core).Version,"Выбранная Alpha не новее установленного ядра. Для отката используйте историю версий.");
-   string request=PublishToolsRequest(ToolsHotRoot(y),zip,h,v,stage=>{CheckPackage(stage,0,y,v);WFAS.HotUpdate.MetadataWorkerPackage.RequireSameWorker(stage,AddinRoot(y),"WFAS_Tools",y);if(y=="2024")Need(WorkerFiles(stage,0,y).Length>0,"MetadataWorker ещё не принят; требуется полная установка Revit 2024");});
+   string root=ToolsHotRoot(y);
+   string request=PublishToolsRequest(root,zip,h,v,stage=>{CheckPackage(stage,0,y,v);Need(WorkerFiles(stage,0,y).Length==0,"Новый Hot Update Simple пакет не должен содержать MetadataWorker");},"Alpha",(stage,job,id,copy)=>CreateSimpleApproval("WFAS_Tools",y,"Alpha",id,copy,installed,core,Path.Combine(stage,@"VKiPT_Utilities\VKiPT.Utilities.Core.dll"),root));
    Log("WFAS_Tools: запрос "+request+" / Alpha "+v+" / Revit "+y+". Это очередь, не подтверждение установки.");
  }
+ void CreateSimpleApproval(string product,string y,string channel,string id,string package,string loader,string active,string candidate,string root){
+   string exe=Path.Combine(home,@"runtime\MetadataApproval\MetadataApproval.exe");
+   Need(File.Exists(exe),"Не найден встроенный WFAS MetadataApproval. Пересоберите полный Portable Developer Center.");
+   string args="--approve "+Q(product)+" "+Q(y)+" "+Q(channel)+" "+Q(id)+" upgrade "+Q(package)+" "+Q(loader)+" "+Q(active)+" "+Q(candidate);
+   var info=new ProcessStartInfo(exe,args){WorkingDirectory=home,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+   info.EnvironmentVariables["WFAS_SIMPLE_APPROVAL_ROOT"]=root;
+   using(var process=Process.Start(info)){
+     Need(process.WaitForExit(30000),"Проверка Hot Update Simple превысила 30 секунд.");
+     string output=process.StandardOutput.ReadToEnd(),error=process.StandardError.ReadToEnd();
+     Need(process.ExitCode==0,"PEReader не подтвердил пакет: "+(string.IsNullOrWhiteSpace(error)?output:error));
+     Need(File.Exists(Path.Combine(root,id,"simple.approval")),"Не создано подтверждение Hot Update Simple.");
+     Log("WFAS-SIMPLE-1: "+output.Trim());
+   }
+ }
  // Shared with the self-test, no Revit installation is touched here.
- static string PublishToolsRequest(string root,string zip,string hash,string version,Action<string> verify){
+ static string PublishToolsRequest(string root,string zip,string hash,string version,Action<string> verify,string channel="Alpha",Action<string,string,string,string> approve=null){
    string id=Guid.NewGuid().ToString("N");
-   var request=ParseToolsRequest(id+"\n"+hash+"\n"+version);
+   var request=ParseToolsRequest(id+"\n"+hash+"\n"+version+"\n"+channel+"\n");
    SafePath(root);Directory.CreateDirectory(root);
    string lockPath=Path.Combine(root,"publish.lock");SafePath(lockPath);
    using(var lease=new FileStream(lockPath,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
@@ -1169,7 +1185,7 @@ partial class Center : Window {
      if(File.Exists(pending)){
        var old=ParseToolsRequest(ReadHotSmall(pending));
        if(ReadToolsAck(root,old)==null){
-         Need(old.Hash==request.Hash&&old.Version==request.Version,"В очереди уже есть другой необработанный запрос. Дождитесь подтверждения Revit.");
+         Need(old.Hash==request.Hash&&old.Version==request.Version&&old.Channel==request.Channel,"В очереди уже есть другой необработанный запрос. Дождитесь подтверждения Revit.");
          string previous=Path.Combine(root,old.Id,"package.zip");SafePath(previous);
          Need(File.Exists(previous)&&Hash(previous).Equals(old.Hash,StringComparison.OrdinalIgnoreCase),"Опубликованный ZIP повреждён; требуется проверка очереди.");
          return old.Id;
@@ -1187,7 +1203,7 @@ partial class Center : Window {
        Directory.CreateDirectory(stage);ExtractChecked(copy,stage);verify(stage);Directory.Delete(stage,true);
        string temp=Path.Combine(job,"request.tmp");
        using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
-         byte[] data=new UTF8Encoding(false).GetBytes(id+"\n"+request.Hash+"\n"+version+"\n");
+         byte[] data=new UTF8Encoding(false).GetBytes(request.Text);
          stream.Write(data,0,data.Length);stream.Flush(true);
        }
        if(File.Exists(pending))File.Replace(temp,pending,null);else File.Move(temp,pending);
