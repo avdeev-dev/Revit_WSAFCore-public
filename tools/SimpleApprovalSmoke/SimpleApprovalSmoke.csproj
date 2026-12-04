@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion><PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../platform/optional/Metadata/SimpleUpdateApproval.cs" Link="SimpleUpdateApproval.cs"/>
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="[1.0.3]" PrivateAssets="all"/>
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <Compile Include="../../platform/optional/Metadata/SimpleUpdatePreflight.cs" Link="SimpleUpdatePreflight.cs"/>
+    <Compile Include="../../platform/optional/Metadata/HotContractPeGate.cs" Link="HotContractPeGate.cs"/>
+    <Compile Include="../../platform/src/WFAS.HotUpdate/HotContractPolicy.cs" Link="HotContractPolicy.cs"/>
+  </ItemGroup>
+</Project>
