@@ -93,10 +93,15 @@ static class GitHubTests
             await Reject(()=>client.DownloadAsync(good,l,CancellationToken.None),"tag changed after offer denied");
             fake.Reply=u=>u.AbsolutePath.Contains("/git/ref/tags/")?normal(u):Bytes(new byte[z.Length]);
             await Reject(()=>client.DownloadAsync(good,l,CancellationToken.None),"changed archive denied");
+            int tagReads=0;
+            fake.Reply=u=>u.AbsolutePath.Contains("/git/ref/tags/")?
+                Text(Reference("commit",new string(++tagReads==1?'a':'b',40))):normal(u);
+            await Reject(()=>client.DownloadAsync(good,l,CancellationToken.None),"tag moved during transfer denied");
+            await Reject(()=>client.CheckAsync(Identity(1,Channel.Alpha),CancellationToken.None),"wrong active channel denied");
         }
         var alpha=new Handler();alpha.Reply=u=>Text("["+Row("v2.0.11",false,"")+"]");
         using(var client=new GitHubReleaseClient("WFAS_Tools",2024,Channel.Alpha,alpha))
-            Check(await client.CheckAsync(active,CancellationToken.None)==null,"alpha excludes stable");
+            Check(await client.CheckAsync(Identity(1,Channel.Alpha),CancellationToken.None)==null,"alpha excludes stable");
         Console.WriteLine("PASS "+count+" GitHub transport/descriptor assertions; mocked HTTPS, no published release or Revit.");
     }
 }

@@ -87,7 +87,11 @@ static class BootstrapTests
                 string path=tx.VerifiedLoader(d.Identity);File.WriteAllBytes(path,new byte[]{1,2,3});
             }
             using(var deferred=coordinator.Prepare())Check(deferred.Mode==StartupMode.Deferred&&deferred.Selected.Equals(b.Identity),"corrupt pending does not prevent accepted startup");
-            using(var tx=store.Open()){tx.DiscardPending();tx.Stage(e,Channel.Alpha,true,false);}
+            using(var tx=store.Open()){
+                Check(tx.ReadState().Pending==null&&tx.ReadState().BlockedKeys.Contains(d.Identity.Key),"corrupt pending quarantined without manual discard");
+                Reject(()=>tx.Stage(d,Channel.Alpha,true,false),"corrupt pending cannot be staged again");
+                tx.Stage(e,Channel.Alpha,true,false);
+            }
             string ready=Path.Combine(root,"child-ready.txt");
             using(var child=StartChild(root,ready)){
                 try{

@@ -33,6 +33,8 @@ static class Program
         Reject(()=>R(2,archive:'z'),"invalid digest");
         Reject(()=>new VersionState(current,pending:next),"pending mode required");
         var initial=new VersionState(current,old);
+        Reject(()=>new VersionState(current,R(1,channel:Channel.Stable)),"mixed channel history denied");
+        Check(K(current,R(3,'2',channel:Channel.Stable),channel:Channel.Stable)==UpdateKind.Reject,"channel change requires migration");
         var staged=initial.Stage(next,Channel.Alpha,true,true);
         Check(staged.PendingKind==UpdateKind.Hot&&staged.ProtectedKeys().Count()==3,"staged state");
         Check(ReferenceEquals(staged,staged.Stage(next,Channel.Alpha,true,true)),"duplicate stage idempotent");
@@ -46,6 +48,10 @@ static class Program
         Reject(()=>staged.DeferHot(future),"defer wrong package denied");
         Reject(()=>deferred.BeginTrial(next,Channel.Alpha,true,true,false,true),"deferred candidate cannot hot activate");
         Check(deferred.BeginTrial(next,Channel.Alpha,true,false,true,false).Trial.Equals(next),"deferred candidate allowed at startup");
+        var denied=staged.RejectPending(next);
+        Check(denied.Pending==null&&denied.Active.Equals(current)&&denied.BlockedKeys.Contains(next.Key),"corrupt pending quarantined");
+        Reject(()=>staged.RejectPending(future),"cannot quarantine wrong pending");
+        Reject(()=>denied.Stage(next,Channel.Alpha,true,true),"rejected pending cannot repeat");
         var trial=staged.BeginTrial(next,Channel.Alpha,true,true,false,true);
         Check(trial.Active.Equals(current)&&trial.Trial.Equals(next),"trial does not replace accepted active");
         Reject(()=>trial.Confirm(future),"wrong acknowledgement");
@@ -57,6 +63,9 @@ static class Program
         var accepted=trial.Confirm(next);
         Check(accepted.Active.Equals(next)&&accepted.Previous.Equals(current)&&accepted.Pending==null,"confirm rotates");
         Check(accepted.Rollback(current,true,false,true).Active.Equals(current),"accepted rollback");
+        var rolled=accepted.Rollback(current,true,false,true);
+        Reject(()=>rolled.Stage(next,Channel.Alpha,true,true),"automatic reinstall of rolled back version denied");
+        Reject(()=>rolled.Stage(R(3,'4',core:'5'),Channel.Alpha,true,true),"same rolled back version with changed digest denied");
         Reject(()=>accepted.Rollback(old,true,true,true),"unaccepted rollback");
         var full=initial.Stage(R(3,'2',loader:'0'),Channel.Alpha,true,true);
         Reject(()=>full.BeginTrial(full.Pending,Channel.Alpha,true,true,false,true),"full not in running session");
