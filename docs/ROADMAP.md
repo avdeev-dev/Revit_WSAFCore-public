@@ -48,7 +48,9 @@
 ## Practical acceptance preparation — 2026-12-04
 
 - [x] WFAS_Tools 4.5.14 source in public Alpha (`46f245073000dd57ac7d157f65872b0c3af27f0b`); paired baseline 4.5.13 and unchanged loader 4.5.13.
-- [x] PBCord 0.7.3 source in isolated `dev/hot-update-acceptance-0.7.3` (`9d00ec70b2604c491775d8eb5bfd9b8bc18dd79f`); paired baseline 0.7.2 and unchanged loader 0.7.1. No main promotion yet.
-- [ ] Verify actual paired artifacts and SHA256; run IDs 47383935142 and 47384038921.
-- [ ] Build and accept Developer Center 0.6.7, which handles both report formats and prechecks exact Tools loader bytes.
-- [ ] Approve PBCord main promotion and produce official main-channel build before live hot activation. No Stable release or tags.
+- [x] PBCord 0.7.3 source in isolated `dev/hot-update-acceptance-0.7.3` (`d19065ec030d559a206fa81d165f409d60ff4b95`); corrected loader 0.7.2 in both paired 0.7.2/0.7.3 ZIPs. Restored active/history switch after persistence. No main promotion yet.
+- [x] Verify actual paired artifacts and SHA256: WFAS_Tools run 47383935142 (4/4), PBCord corrected run 47385172817 (4/4). 20 product archives including unchanged Calculations; 8 paired loader byte comparisons; independent archive audit.
+- [x] Build and pass CI for Developer Center 0.6.7 (run 47384475363, artifact 15866780578). User-workstation acceptance remains open.
+- [ ] Approve PBCord main promotion (draft PR #1) and produce official main-channel build before live hot activation. No Stable release or tags.
+- [ ] Complete dedicated real-pair external PEReader and package-validator run 47386002091; record final result.
+- [ ] Complete user workstation and live Revit acceptance (begin with Tools).
