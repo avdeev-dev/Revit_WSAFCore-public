@@ -1113,10 +1113,10 @@ partial class Center : Window {
  static string[] HotLines(string text){return text.Replace("\r\n","\n").TrimEnd('\n').Split('\n');}
  static ToolsHotRequest ParseToolsRequest(string text){
    var rows=HotLines(text);Guid id;Version version;
-   Need(text.Length<=512&&rows.Length==3&&Guid.TryParseExact(rows[0],"N",out id)&&id!=Guid.Empty&&
+   Need(text.Length<=512&&(rows.Length==3||rows.Length==4)&&Guid.TryParseExact(rows[0],"N",out id)&&id!=Guid.Empty&&
      Regex.IsMatch(rows[1],@"\A[0-9a-fA-F]{64}\z")&&Regex.IsMatch(rows[2],@"\A[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\z")&&
-     Version.TryParse(rows[2],out version)&&version.ToString(3)==rows[2],"Некорректный запрос WFAS_Tools");
-   return new ToolsHotRequest{Id=Guid.ParseExact(rows[0],"N").ToString("N"),Hash=rows[1].ToUpperInvariant(),Version=rows[2]};
+     Version.TryParse(rows[2],out version)&&version.ToString(3)==rows[2]&&(rows.Length==3||rows[3]=="Alpha"||rows[3]=="Stable"),"Некорректный запрос WFAS_Tools");
+   return new ToolsHotRequest{Id=Guid.ParseExact(rows[0],"N").ToString("N"),Hash=rows[1].ToUpperInvariant(),Version=rows[2],Channel=rows.Length==4?rows[3]:null};
  }
  static string[] ReadToolsAck(string root,ToolsHotRequest request){
    string path=request.StatusPath(root);
