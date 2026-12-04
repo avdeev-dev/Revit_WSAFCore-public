@@ -15,8 +15,8 @@ jobs:
         product:
           - name: WFAS_Tools
             repo: avdeev-dev/Revit_WSAFTools-public
-            baselineSha: 27e5dc51fcd705971598ab2cc83e685befcfb08f
-            candidateSha: 27e5dc51fcd705971598ab2cc83e685befcfb08f
+            baselineSha: 1587723ec193ce671500337726abcea82c4d617a
+            candidateSha: 1587723ec193ce671500337726abcea82c4d617a
             core: src/Core/VKiPT.Utilities.Core.csproj
             loader: src/Loader/VKiPT.Utilities.csproj
             coreDll: VKiPT.Utilities.Core.dll

@@ -23,7 +23,7 @@ jobs:
         product:
           - name: WFAS_Tools
             repo: avdeev-dev/Revit_WSAFTools-public
-            sha: 27e5dc51fcd705971598ab2cc83e685befcfb08f
+            sha: 1587723ec193ce671500337726abcea82c4d617a
             productArg: WFAS_Tools
             baseVersion: '4.5.13'
             nextVersion: '4.5.14'
