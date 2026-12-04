@@ -193,6 +193,58 @@ internal static class Program
         CompareLegacy(worker,product,loaderBytes,core,core,2,original,"fresh evidence after different bytes");
     }
 
+
+    // Deterministic stalled-inspection fixture: inject only the unfinished Task
+    // into a fresh real gate. No Revit code or background parser is executed.
+    static void CheckPending(Type t,string product,string loader,byte[] core,byte[] newer)
+    {
+        var gate=Activator.CreateInstance(t,true);
+        const BindingFlags fields=BindingFlags.Instance|BindingFlags.NonPublic;
+        var pending=t.GetField("pending",fields);
+        var key=t.GetField("key",fields);
+        var elapsed=t.GetField("elapsed",fields);
+        var resultType=pending.FieldType.GetGenericArguments()[0];
+        var completion=Activator.CreateInstance(typeof(TaskCompletionSource<>).MakeGenericType(resultType));
+        var completionType=completion.GetType();
+        var stalled=completionType.GetProperty("Task").GetValue(completion);
+        var clock=Stopwatch.StartNew();
+        pending.SetValue(gate,stalled);key.SetValue(gate,"stalled-test");elapsed.SetValue(gate,clock);
+        var require=t.GetMethod("Require",fields);
+        void ExpectPending(byte[] candidate)
+        {
+            try {require.Invoke(gate,new object[]{product,loader,core,candidate,(byte)2});}
+            catch(TargetInvocationException ex) when(ex.InnerException?.GetType().Name=="MetadataWorkerPendingException")
+            {
+                if(!ReferenceEquals(pending.GetValue(gate),stalled)||(string)key.GetValue(gate)!="stalled-test")
+                    throw new Exception("Pending inspection was replaced");
+                return;
+            }
+            throw new Exception("Pending inspection accepted or replaced");
+        }
+        ExpectPending(core);ExpectPending(newer);
+        Console.WriteLine("PASS: single in-flight request retained across retries");
+        // A real elapsed timeout, not a modified clock or shortened policy.
+        while(clock.Elapsed.TotalSeconds<=30)Thread.Sleep(100);
+        try
+        {
+            require.Invoke(gate,new object[]{product,loader,core,newer,(byte)2});
+            throw new Exception("Stalled request accepted after deadline");
+        }
+        catch(TargetInvocationException ex) when(ex.InnerException is InvalidDataException)
+        {
+            if(!ex.InnerException.Message.Contains("timeout")||
+                !ReferenceEquals(pending.GetValue(gate),stalled)||(string)key.GetValue(gate)!="stalled-test")
+                throw new Exception("Timeout did not retain stalled inspection");
+        }
+        Console.WriteLine("PASS: timeout rejects activation without starting another inspection");
+        completionType.GetMethod("SetException",new[]{typeof(Exception)})
+            .Invoke(completion,new object[]{new InvalidDataException("Synthetic completed failure")});
+        var recovered=Require(t,gate,product,loader,core,core,2);
+        if(recovered==null||pending.GetValue(gate)!=null||key.GetValue(gate)!=null||elapsed.GetValue(gate)!=null)
+            throw new Exception("Gate failed to consume fresh evidence");
+        Console.WriteLine("PASS: completed failure permits fresh inspection and consumes evidence once");
+    }
+
     static int Main(string[] args)
     {
         try
@@ -219,7 +271,9 @@ internal static class Program
             if(recovered==null)throw new Exception("Gate did not recover after rejection");
             Console.WriteLine("PASS: recovery after malformed candidate");
             CheckMutations(a,t,gate,product,loader,core,worker,loaderBytes);
-            CheckVersions(a,t,gate,product,loader,loaderBytes,core,File.ReadAllBytes(args[4]),worker);
+            var newer=File.ReadAllBytes(args[4]);
+            CheckVersions(a,t,gate,product,loader,loaderBytes,core,newer,worker);
+            CheckPending(t,product,loader,core,newer);
             if(AppDomain.CurrentDomain.ReflectionOnlyGetAssemblies().Any(x=>x.GetName().Name=="VKiPT.Utilities.Core"||x.GetName().Name=="PBCord"))
                 throw new Exception("Candidate reflection-context leak");
             Console.WriteLine("PASS: no candidate reflection-context leak");
