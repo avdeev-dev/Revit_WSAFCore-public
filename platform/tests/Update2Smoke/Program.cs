@@ -12,7 +12,7 @@ static class Program
     static void Reject(Action a,string label){try{a();}catch(ArgumentException){Check(true,label);return;}catch(InvalidOperationException){Check(true,label);return;}throw new Exception(label);}
     static UpdateKind K(ReleaseIdentity a,ReleaseIdentity b,bool verified=true,bool metadata=true,Channel channel=Channel.Alpha)
         =>UpdatePolicy.Evaluate(a,b,channel,verified,metadata);
-    static int Main()
+    static int Main(string[] args)
     {
         var old=R(1);var current=R(2,'f',core:'1');var next=R(3,'2',core:'3');var future=R(4,'4',core:'5');
         Check(K(current,next)==UpdateKind.Hot,"compatible core");
@@ -73,6 +73,8 @@ static class Program
         PackageTests.Run();
         StorageTests.Run();
         GitHubTests.Run().GetAwaiter().GetResult();
+        if(args.Length!=1)throw new ArgumentException("Producer fixture folder required");
+        ProducerTests.Run(args[0]);
         return 0;
     }
 }
