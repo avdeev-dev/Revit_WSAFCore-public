@@ -33,3 +33,8 @@ Current public candidate branches:
 - Calculations: `dev/hot-update-lite-build-baseline-candidate`.
 
 Current product versions: WFAS_Tools 4.5.13, PBCord 0.7.2 and WFAS_Calculations 0.6.6. The owner reports 12/12 Revit 2024–2027 product ZIP artifacts built and checked for archive integrity, inner SHA256 membership and absence of MetadataWorker. These checks are build/package evidence, not Revit installation acceptance. Developer Center 0.6.5 is the next candidate: its source/build/diagnostic path is being migrated to external MetadataApproval PEReader approval, with legacy Worker source kept outside the Developer Center and existing legacy installation folders left untouched. Stable is not published; public release remains blocked on Developer Center CI/Portable validation, clean-Windows installation, integration checks and manual Revit acceptance.
+
+
+## CI evidence — 2026-12-04
+
+Developer Center 0.6.5 standalone/Portable packaging succeeded (Actions run `47351720928`, artifact `15849029097`). Hot Update Simple package integration passed all 8 Tools/PBCord Revit combinations (run `47351328015`), and external PEReader receipt verification passed all 8 combinations (run `47351328030`). A separate matrix has been added to validate the current 12 product/year packages with Developer Center's own full-package checker. Stable remains unchanged and unpublished.

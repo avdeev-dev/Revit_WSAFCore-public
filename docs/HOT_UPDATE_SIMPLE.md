@@ -47,3 +47,12 @@ Until these gates pass, do not merge to main/Alpha/Stable, publish a release or 
 ## Developer Center 0.6.5 migration checkpoint — 2026-12-04
 
 The Developer Center migration removes the legacy MetadataWorker package policy from its source, compiler inputs, package diagnostics, native build procedure and Portable/source archives. The external MetadataApproval PEReader helper remains the sole offline approval mechanism for Hot Update Simple. Legacy Worker source under `tools/MetadataWorker` is retained outside Developer Center as historical/optional source; it is not a dependency of the new route. Existing installed Worker folders are not deleted or overwritten by the new managed-file operations. The 12 product ZIP archives for Tools 4.5.13, PBCord 0.7.2 and Calculations 0.6.6 were reported as built and checked for outer/inner SHA256 and Worker absence; this does not replace Developer Center's own full-package validation, clean-Windows installation or manual Revit acceptance.
+
+
+## CI checkpoint — 2026-12-04
+
+- Developer Center 0.6.5 standalone and Portable packaging completed successfully in Actions run `47351720928`; Portable artifact ID `15849029097`.
+- Extracted Portable archive passed the build-time content checks for the EXE, MetadataApproval helper and absence of MetadataWorker files.
+- Hot Update Simple package integration completed 8/8 Tools/PBCord Revit cases in run `47351328015`.
+- External PEReader preflight and exact-byte receipt verification completed 8/8 cases in run `47351328030`.
+- The integration workflow now includes a separate 12-case package-validation matrix for the current Tools 4.5.13, PBCord 0.7.2 and Calculations 0.6.6 packages. Its execution is pending.

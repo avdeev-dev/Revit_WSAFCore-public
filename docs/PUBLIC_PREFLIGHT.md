@@ -14,13 +14,13 @@ Owner-reported aggregate: 12/12 archives open; internal SHA256 entries match; Me
 
 ## Developer Center 0.6.5
 
-- [ ] Core candidate commit contains no compile/runtime dependency on MetadataWorkerPackage.
-- [ ] Standalone Developer Center EXE builds and self-test/UI smoke tests pass.
-- [ ] Portable archive contains Developer Center EXE and MetadataApproval.exe, and contains no MetadataWorker files.
-- [ ] Source ZIP contains only the current Developer Center source/build inputs and no legacy Worker source.
+- [x] Core candidate commit contains no compile/runtime dependency on MetadataWorkerPackage.
+- [x] Standalone Developer Center EXE builds and self-test/UI smoke tests pass.
+- [x] Portable archive contains Developer Center EXE and MetadataApproval.exe, and contains no MetadataWorker files.
+- [x] Source ZIP contains only the current Developer Center source/build inputs and no legacy Worker source.
 - [ ] Full-package validator accepts the actual Worker-free product ZIPs for every product/year.
-- [ ] Hot Update Simple integration validates Tools and PBCord package checks and exact-byte receipt handoff.
-- [ ] Legacy Developer Center snapshots with old Worker rows remain readable without modifying installed legacy Worker folders.
+- [x] Hot Update Simple integration validates Tools and PBCord package checks and exact-byte receipt handoff (8/8 Revit matrix).
+- [x] Legacy Developer Center snapshots with old Worker rows remain readable without modifying installed legacy Worker folders.
 - [ ] Portable installation and first launch succeed on a clean Windows machine without Git, GitHub CLI or .NET SDK installed for the end user.
 
 ## Runtime acceptance
@@ -34,3 +34,11 @@ Owner-reported aggregate: 12/12 archives open; internal SHA256 entries match; Me
 ## Release gate
 
 Stable branches, tags, GitHub Releases and employee distribution remain unchanged until the preflight is complete and the owner explicitly approves publication. Do not interpret public repository visibility, green CI, archive hashes or local receipt creation as release authorization.
+
+
+## CI evidence — 2026-12-04
+
+- Developer Center 0.6.5 standalone/Portable build: run `47351720928`, successful; artifact `15849029097`.
+- Hot Update Simple package integration for Tools/PBCord: run `47351328015`, 8/8 successful.
+- External PEReader and exact-byte receipt matrix: run `47351328030`, 8/8 successful.
+- A separate 12-case Developer Center package-validation matrix for the current product versions has been added; it remains pending execution.
