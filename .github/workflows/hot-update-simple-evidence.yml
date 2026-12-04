@@ -65,16 +65,31 @@ jobs:
           New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
           Copy-Item "$out/new/${{ matrix.product.coreDll }}" $target
           Compress-Archive -Path "$package/*" -DestinationPath "$out/fixture.zip"
-      - name: Test external PEReader and metadata-free runtime receipt
+      - name: Test external PEReader, local approval and runtime receipt
         shell: pwsh
         run: |
           dotnet build tools/SimpleApprovalSmoke/SimpleApprovalSmoke.csproj -c Release
           if ($LASTEXITCODE -ne 0) { throw 'Harness build failed' }
+          dotnet publish tools/MetadataApproval/MetadataApproval.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./simple-fixtures/approval-tool
+          if ($LASTEXITCODE -ne 0) { throw 'Approval tool publish failed' }
           $out = Join-Path $PWD 'simple-fixtures'
           $id = [guid]::NewGuid().ToString('N')
-          $params = @('${{ matrix.product.name }}','${{ matrix.year }}',"$out/loader/${{ matrix.product.loaderDll }}","$out/old/${{ matrix.product.coreDll }}","$out/new/${{ matrix.product.coreDll }}","$out/raw.dll","$out/approval.txt",$id,"$out/fixture.zip")
+          $channel = if ('${{ matrix.product.name }}' -eq 'WFAS_Tools') { 'Alpha' } else { 'main' }
+          $params = @('${{ matrix.product.name }}','${{ matrix.year }}',"$out/loader/${{ matrix.product.loaderDll }}","$out/old/${{ matrix.product.coreDll }}","$out/new/${{ matrix.product.coreDll }}","$out/raw.dll","$out/preflight.txt",$id,"$out/fixture.zip")
           dotnet ./tools/SimpleApprovalSmoke/bin/Release/net10.0/SimpleApprovalSmoke.dll @params
-          if ($LASTEXITCODE -ne 0) { throw 'External preflight failed' }
-          & ./tools/SimpleApprovalSmoke/bin/Release/net48/SimpleApprovalSmoke.exe @params
-          if ($LASTEXITCODE -ne 0) { throw 'Runtime receipt failed' }
+          if ($LASTEXITCODE -ne 0) { throw 'External PEReader preflight failed' }
+          $approvalRoot = Join-Path $out 'approval-root'
+          New-Item -ItemType Directory -Force (Join-Path $approvalRoot $id) | Out-Null
+          $env:WFAS_SIMPLE_APPROVAL_ROOT = $approvalRoot
+          & "$out/approval-tool/MetadataApproval.exe" --approve '${{ matrix.product.name }}' '${{ matrix.year }}' $channel $id upgrade "$out/fixture.zip" "$out/loader/${{ matrix.product.loaderDll }}" "$out/old/${{ matrix.product.coreDll }}" "$out/new/${{ matrix.product.coreDll }}"
+          if ($LASTEXITCODE -ne 0) { throw 'External approval tool rejected exact package/core bytes' }
+          $receipt = "$approvalRoot/$id/simple.approval"
+          if (!(Test-Path $receipt)) { throw 'Approval receipt missing' }
+          $runtimeParams = @('${{ matrix.product.name }}','${{ matrix.year }}',"$out/loader/${{ matrix.product.loaderDll }}","$out/old/${{ matrix.product.coreDll }}","$out/new/${{ matrix.product.coreDll }}","$out/raw.dll",$receipt,$id,"$out/fixture.zip",'--verify-existing')
+          & ./tools/SimpleApprovalSmoke/bin/Release/net48/SimpleApprovalSmoke.exe @runtimeParams
+          if ($LASTEXITCODE -ne 0) { throw 'Revit 2024 runtime receipt failed' }
+          dotnet ./tools/SimpleApprovalSmoke/bin/Release/net8.0/SimpleApprovalSmoke.dll @runtimeParams
+          if ($LASTEXITCODE -ne 0) { throw 'Revit 2025/2026 runtime receipt failed' }
+          dotnet ./tools/SimpleApprovalSmoke/bin/Release/net10.0/SimpleApprovalSmoke.dll @runtimeParams
+          if ($LASTEXITCODE -ne 0) { throw 'Revit 2027 runtime receipt failed' }
           Write-Host 'Evidence only: no deployment, release, or Revit acceptance.'
