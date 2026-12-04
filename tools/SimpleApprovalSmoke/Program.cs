@@ -63,6 +63,31 @@ internal static class Program
             Reject(()=>SimpleUpdateApproval.Parse(bytes.Concat(new byte[]{10}).ToArray()),"trailing approval data");
             Reject(()=>SimpleUpdateApproval.Parse(new byte[1025]),"oversize approval");
             Reject(()=>SimpleUpdateApproval.Parse(new byte[]{255}),"non ASCII approval");
+            string root=Path.Combine(Path.GetTempPath(),"WFAS-simple-"+Guid.NewGuid().ToString("N"));
+            string job=Path.Combine(root,id);
+            string other=Guid.NewGuid().ToString("N");
+            Directory.CreateDirectory(job);Directory.CreateDirectory(Path.Combine(root,other));
+            try
+            {
+                Reject(()=>SimpleApprovalStore.Read(root,id),"missing local approval refused");
+                SimpleApprovalStore.Write(root,approval);
+                if(SimpleApprovalStore.Read(root,id).Canonical()!=approval.Canonical())
+                    throw new Exception("Stored approval mismatch");
+                Console.WriteLine("PASS: atomic receipt handoff");
+                bool duplicateRefused=false;
+                try {SimpleApprovalStore.Write(root,approval);}
+                catch(IOException) {duplicateRefused=true;}
+                if(!duplicateRefused||SimpleApprovalStore.Read(root,id).Canonical()!=approval.Canonical()||
+                    Directory.GetFiles(job).Length!=1)
+                    throw new Exception("Duplicate approval write or temporary file leak");
+                Console.WriteLine("PASS: duplicate receipt cannot replace original");
+                File.Copy(Path.Combine(job,"simple.approval"),Path.Combine(root,other,"simple.approval"));
+                Reject(()=>SimpleApprovalStore.Read(root,other),"receipt moved to another request");
+                Reject(()=>SimpleApprovalStore.Read(root,"../invalid"),"invalid request path");
+                File.WriteAllBytes(Path.Combine(job,"simple.approval"),new byte[1025]);
+                Reject(()=>SimpleApprovalStore.Read(root,id),"oversize stored receipt");
+            }
+            finally {Directory.Delete(root,true);}
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
