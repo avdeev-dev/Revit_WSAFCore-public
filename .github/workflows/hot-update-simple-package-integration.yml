@@ -9,6 +9,7 @@ on:
       - '.github/workflows/hot-update-simple-package-integration.yml'
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: wfas-hot-update-simple-package-${{ github.ref }}
@@ -274,8 +275,144 @@ jobs:
           $process = Start-Process -FilePath (Join-Path $env:GITHUB_WORKSPACE 'core/tools/DeveloperCenter/WFAS_Developer_Center.exe') -ArgumentList $arguments -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw 'Developer Center rejected the current product package' }
           @("Product=$env:PRODUCT","Version=$env:PRODUCT_VERSION","Revit=$env:REVIT_YEAR","SourceCommit=$sourceSha","ZIP_SHA256=$zipHash","WorkerState=$workerState","DeveloperCenterPackageCheck=PASS") | Set-Content current-package-report.txt
+          New-Item -ItemType Directory -Force current-package-evidence | Out-Null
+          Copy-Item $zip.FullName current-package-evidence/
+          Copy-Item $shaFile current-package-evidence/SHA256.txt
+          if (Test-Path $buildReport) { Copy-Item $buildReport current-package-evidence/BUILD_REPORT.txt }
+          Copy-Item current-package-report.txt current-package-evidence/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: WFAS-Current-Package-Check-${{ matrix.product.name }}-Revit${{ matrix.revit }}
-          path: current-package-report.txt
+          path: current-package-evidence/
           if-no-files-found: error
+
+  distribution-bundle:
+    name: Assemble unified candidate distribution bundle
+    needs: [integration, current-packages]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Download the 12 validated current product packages
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
+        with:
+          pattern: WFAS-Current-Package-Check-*
+          path: package-artifacts
+          merge-multiple: false
+      - name: Download the validated Developer Center 0.6.5 artifact
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
+        with:
+          name: WFAS-Developer-Center
+          run-id: 47353792233
+          github-token: ${{ github.token }}
+          path: developer-center-artifact
+      - name: Assemble and verify distribution bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dcRoot = 'developer-center-artifact'
+          $dcVersion = (Get-Content (Join-Path $dcRoot 'VERSION.txt') -Raw).Trim()
+          if ($dcVersion -ne '0.6.5') { throw "Unexpected Developer Center version: $dcVersion" }
+          $dcPortable = Get-ChildItem $dcRoot -Recurse -File -Filter '*Portable*.zip' | Select-Object -First 1
+          $dcSource = Get-ChildItem $dcRoot -Recurse -File -Filter '*Source*.zip' | Select-Object -First 1
+          if (!$dcPortable -or !$dcSource) { throw 'Developer Center Portable or Source ZIP missing' }
+          $dcShaFile = Join-Path $dcRoot 'SHA256.txt'
+          foreach ($archive in @($dcPortable,$dcSource)) {
+            $line = Get-Content $dcShaFile | Where-Object { $_ -match [regex]::Escape($archive.Name) } | Select-Object -First 1
+            if (!$line) { throw "Developer Center SHA256 entry missing: $($archive.Name)" }
+            $expected = ($line -split '\s+')[0].ToUpperInvariant()
+            $actual = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+            if ($expected -ne $actual) { throw "Developer Center archive SHA256 mismatch: $($archive.Name)" }
+          }
+          $portableCheck = Join-Path $env:RUNNER_TEMP 'bundle-portable-check'
+          Expand-Archive -LiteralPath $dcPortable.FullName -DestinationPath $portableCheck -Force
+          if (Get-ChildItem $portableCheck -Recurse -File | Where-Object { $_.Name -like 'MetadataWorker*' }) { throw 'MetadataWorker found in Developer Center Portable' }
+          $bundleRoot = Join-Path $env:RUNNER_TEMP 'WFAS_Public_Distribution_Candidate_2026-12-04'
+          Remove-Item $bundleRoot -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force $bundleRoot | Out-Null
+          $dcDest = Join-Path $bundleRoot 'DeveloperCenter'
+          New-Item -ItemType Directory -Force $dcDest | Out-Null
+          Copy-Item $dcPortable.FullName,$dcSource.FullName $dcDest
+          foreach ($name in @('BUILD_REPORT.txt','PORTABLE_REPORT.txt','README_0.1.0.txt','VERSION.txt','SHA256.txt')) {
+            $source = Join-Path $dcRoot $name
+            if (Test-Path $source) { Copy-Item $source $dcDest }
+          }
+          $reports = Get-ChildItem 'package-artifacts' -Recurse -File -Filter 'current-package-report.txt'
+          if ($reports.Count -ne 12) { throw "Expected 12 package reports, found $($reports.Count)" }
+          $seen = @{}
+          foreach ($report in $reports) {
+            $data = @{}
+            Get-Content $report.FullName | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { $data[$matches[1]] = $matches[2] } }
+            $product = $data['Product']; $year = $data['Revit']; $version = $data['Version']
+            if (!$product -or !$year -or !$version) { throw "Incomplete package report: $($report.FullName)" }
+            $expectedVersion = switch ($product) { 'WFAS_Tools' { '4.5.13' } 'PBCord' { '0.7.2' } 'WFAS_Calculations' { '0.6.6' } default { throw "Unexpected product: $product" } }
+            if ($version -ne $expectedVersion) { throw "Unexpected $product version $version" }
+            if ($year -notin @('2024','2025','2026','2027')) { throw "Unexpected Revit year: $year" }
+            if ($data['DeveloperCenterPackageCheck'] -ne 'PASS') { throw "Developer Center package-check did not pass: $product/$year" }
+            if (($product -eq 'WFAS_Tools' -or $product -eq 'PBCord') -and $data['WorkerState'] -ne 'simple-external-approval') { throw "WorkerState mismatch: $product/$year" }
+            if ($product -eq 'WFAS_Calculations' -and $data['WorkerState'] -ne 'not-applicable') { throw "Calculations WorkerState mismatch: $year" }
+            $zip = Get-ChildItem $report.DirectoryName -File -Filter '*.zip' | Select-Object -First 1
+            $shaFile = Join-Path $report.DirectoryName 'SHA256.txt'
+            $buildReport = Join-Path $report.DirectoryName 'BUILD_REPORT.txt'
+            if (!$zip -or !(Test-Path $shaFile)) { throw "Package ZIP or SHA256 file missing: $product/$year" }
+            $shaLine = Get-Content $shaFile | Where-Object { $_ -match [regex]::Escape($zip.Name) } | Select-Object -First 1
+            if (!$shaLine) { throw "SHA256 entry missing: $($zip.Name)" }
+            $expectedHash = ($shaLine -split '\s+')[0].ToUpperInvariant()
+            $actualHash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+            if ($expectedHash -ne $actualHash -or $actualHash -ne $data['ZIP_SHA256']) { throw "Package hash mismatch: $product/$year" }
+            $checkDir = Join-Path $env:RUNNER_TEMP ("bundle-package-check-" + $product + '-' + $year)
+            Remove-Item $checkDir -Recurse -Force -ErrorAction SilentlyContinue
+            Expand-Archive -LiteralPath $zip.FullName -DestinationPath $checkDir -Force
+            if (Get-ChildItem $checkDir -Recurse -File | Where-Object { $_.Name -like 'MetadataWorker*' }) { throw "MetadataWorker found in $product/$year" }
+            $dest = Join-Path $bundleRoot ($product + '/Revit' + $year)
+            New-Item -ItemType Directory -Force $dest | Out-Null
+            Copy-Item $zip.FullName,$report.FullName,$shaFile $dest
+            if (Test-Path $buildReport) { Copy-Item $buildReport $dest }
+            $seen[($product + '/Revit' + $year)] = $true
+          }
+          if ($seen.Count -ne 12) { throw "Expected 12 unique product/year packages, found $($seen.Count)" }
+          $manifest = @(
+            '# WFAS Public Distribution Candidate — 2026-12-04',
+            '',
+            'Candidate bundle only. Stable branches, tags and GitHub Releases are unchanged.',
+            '',
+            '## Developer Center',
+            '- Version: 0.6.5',
+            '- Portable archive and Source ZIP are included under DeveloperCenter/.',
+            '- Developer Center build run: 47353792233; artifact: 15851152345.',
+            '',
+            '## Product packages',
+            '- WFAS_Tools 4.5.13 — Revit 2024, 2025, 2026, 2027.',
+            '- PBCord 0.7.2 — Revit 2024, 2025, 2026, 2027.',
+            '- WFAS_Calculations 0.6.6 — Revit 2024, 2025, 2026, 2027.',
+            '',
+            '## Validation evidence',
+            '- Developer Center full package-check: 12/12 current packages.',
+            '- Hot Update Simple candidate integration: 8/8 Tools/PBCord cases.',
+            '- External PEReader / WFAS-SIMPLE-1 receipt preflight: 8/8 cases (run 47353792281).',
+            '- All included product ZIPs have matching outer SHA256 and no MetadataWorker files.',
+            '',
+            'This bundle is not a Stable release and has not been installed or accepted in a live Revit session.'
+          )
+          $manifest | Set-Content (Join-Path $bundleRoot 'MANIFEST.md')
+          $sumPath = Join-Path $bundleRoot 'SHA256SUMS.txt'
+          $sumLines = Get-ChildItem $bundleRoot -Recurse -File | Where-Object { $_.FullName -ne $sumPath } | Sort-Object FullName | ForEach-Object {
+            $relative = $_.FullName.Substring($bundleRoot.Length + 1).Replace('\','/')
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
+            "$hash  $relative"
+          }
+          $sumLines | Set-Content $sumPath
+          $bundleZip = Join-Path $env:GITHUB_WORKSPACE 'WFAS_Public_Distribution_Candidate_2026-12-04.zip'
+          Remove-Item $bundleZip -Force -ErrorAction SilentlyContinue
+          Compress-Archive -Path (Join-Path $bundleRoot '*') -DestinationPath $bundleZip -CompressionLevel Optimal
+          $bundleHash = (Get-FileHash $bundleZip -Algorithm SHA256).Hash.ToUpperInvariant()
+          "$bundleHash  $(Split-Path $bundleZip -Leaf)" | Set-Content ($bundleZip + '.sha256')
+          Write-Host "Distribution bundle created: $bundleZip"
+          Write-Host "Distribution bundle SHA256: $bundleHash"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS-Public-Distribution-Candidate-2026-12-04
+          path: |
+            WFAS_Public_Distribution_Candidate_2026-12-04.zip
+            WFAS_Public_Distribution_Candidate_2026-12-04.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
