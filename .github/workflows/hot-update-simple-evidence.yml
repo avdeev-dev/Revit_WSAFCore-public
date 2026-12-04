@@ -4,6 +4,9 @@ on:
     branches: ['dev/hot-update-simple-candidate']
 permissions:
   contents: read
+concurrency:
+  group: wfas-hot-update-simple-evidence-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   simple:
     runs-on: windows-2022

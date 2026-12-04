@@ -10,6 +10,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: wfas-hot-update-simple-package-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   integration:
     name: ${{ matrix.product.name }} / Revit ${{ matrix.revit }}
