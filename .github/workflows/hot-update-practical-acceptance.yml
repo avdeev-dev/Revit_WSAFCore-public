@@ -1,0 +1,158 @@
+name: WFAS practical acceptance - paired installer and receipt checks
+on:
+  push:
+    branches: ['dev/hot-update-simple-candidate']
+    paths: ['.github/workflows/hot-update-practical-acceptance.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: wfas-practical-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integration:
+    name: ${{ matrix.product.name }} / Revit ${{ matrix.revit }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        revit: ['2024','2025','2026','2027']
+        product:
+          - name: WFAS_Tools
+            repo: avdeev-dev/Revit_WSAFTools-public
+            sha: 46f245073000dd57ac7d157f65872b0c3af27f0b
+            productArg: WFAS_Tools
+            baseVersion: '4.5.13'
+            nextVersion: '4.5.14'
+            coreProject: src/Core/VKiPT.Utilities.Core.csproj
+            coreDir: VKiPT_Utilities
+            coreDll: VKiPT.Utilities.Core.dll
+            loaderDll: VKiPT.Utilities.dll
+            channel: Alpha
+          - name: PBCord
+            repo: avdeev-dev/Revit_PBCord-public
+            sha: d19065ec030d559a206fa81d165f409d60ff4b95
+            productArg: PBCord
+            baseVersion: '0.7.2'
+            nextVersion: '0.7.3'
+            coreProject: PBCord.csproj
+            coreDir: PBCord
+            coreDll: PBCord.dll
+            loaderDll: PBCord.Loader.dll
+            channel: main
+    env:
+      PRODUCT: ${{ matrix.product.productArg }}
+      REVIT_YEAR: ${{ matrix.revit }}
+      BASE_VERSION: ${{ matrix.product.baseVersion }}
+      NEXT_VERSION: ${{ matrix.product.nextVersion }}
+      CHANNEL: ${{ matrix.product.channel }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: avdeev-dev/Revit_WSAFCore-public
+          ref: ${{ github.sha }}
+          path: core
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ${{ matrix.product.repo }}
+          ref: ${{ matrix.product.sha }}
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build Developer Center and approval helper
+        shell: pwsh
+        run: |
+          dotnet publish core/tools/MetadataApproval/MetadataApproval.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o core/tools/DeveloperCenter/runtime/MetadataApproval
+          if ($LASTEXITCODE -ne 0) { throw 'MetadataApproval publish failed' }
+          Push-Location core/tools/DeveloperCenter
+          $fx = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+          $csc = Join-Path $fx 'csc.exe'
+          $args = @('/nologo','/target:winexe','/platform:anycpu','/codepage:65001','/win32manifest:DeveloperCenter.manifest','/win32icon:DeveloperCenter.ico','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Core.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',"/reference:$fx\WPF\PresentationFramework.dll","/reference:$fx\WPF\PresentationCore.dll","/reference:$fx\WPF\WindowsBase.dll",'/reference:System.Xaml.dll','/out:WFAS_Developer_Center.exe','DeveloperCenter.cs','NativeBuild.cs','PublicPackageDiagnostics.cs','ReleaseChannel.cs','SignedReleaseManifest.cs','ToolsLoaderVersionPolicy.cs','PublicSignedReceiver.cs')
+          & $csc @args
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path WFAS_Developer_Center.exe)) { throw 'Developer Center compilation failed' }
+          & ./WFAS_Developer_Center.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Developer Center self-test failed' }
+          & ./WFAS_Developer_Center.exe --ui-test
+          if ($LASTEXITCODE -ne 0) { throw 'Developer Center UI test failed' }
+          Pop-Location
+      - name: Build the actual paired baseline and candidate from pinned product source
+        shell: pwsh
+        run: |
+          $sourceSha = (git -C product rev-parse HEAD).Trim()
+          if ($sourceSha -ne '${{ matrix.product.sha }}') { throw 'Product commit mismatch' }
+          $env:GITHUB_SHA = $sourceSha
+          Push-Location product
+          ./tools/build-acceptance-pair.ps1 -RevitVersion $env:REVIT_YEAR
+          if ($LASTEXITCODE -ne 0) { throw 'Acceptance pair failed' }
+          Pop-Location
+          $pair = 'product/acceptance'
+          $baselineZip = Get-ChildItem "$pair/baseline" -Filter '*.zip' | Select-Object -First 1
+          $zip = Get-ChildItem "$pair/candidate" -Filter '*.zip' | Select-Object -First 1
+          if (!$baselineZip -or !$zip -or !(Test-Path "$pair/PAIR_REPORT.txt")) { throw 'Missing acceptance pair' }
+          $baseline = Join-Path $env:RUNNER_TEMP 'baseline-package'
+          $verify = Join-Path $env:RUNNER_TEMP 'candidate-package'
+          Expand-Archive -LiteralPath $baselineZip.FullName -DestinationPath $baseline -Force
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $verify -Force
+          $core = Join-Path $verify '${{ matrix.product.coreDir }}/${{ matrix.product.coreDll }}'
+          $loader = Join-Path $verify '${{ matrix.product.coreDir }}/${{ matrix.product.loaderDll }}'
+          $baselineCore = Join-Path $baseline '${{ matrix.product.coreDir }}/${{ matrix.product.coreDll }}'
+          $baselineLoader = Join-Path $baseline '${{ matrix.product.coreDir }}/${{ matrix.product.loaderDll }}'
+          $zipHash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
+          $baselineHash = (Get-FileHash $baselineZip.FullName -Algorithm SHA256).Hash
+          if ((Get-FileHash $baselineLoader -Algorithm SHA256).Hash -ne (Get-FileHash $loader -Algorithm SHA256).Hash) { throw 'Paired loader bytes differ' }
+          $dc = Join-Path $env:GITHUB_WORKSPACE 'core/tools/DeveloperCenter/WFAS_Developer_Center.exe'
+          $arguments = @('--package-check',$env:PRODUCT,$env:REVIT_YEAR,$env:BASE_VERSION,$baselineZip.FullName,$baselineHash)
+          $process = Start-Process -FilePath $dc -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw 'Developer Center rejected the paired baseline package' }
+          Copy-Item "$pair/PAIR_REPORT.txt" integration-report.txt
+          Add-Content integration-report.txt "SourceCommit=$sourceSha"
+          Add-Content integration-report.txt "BaselinePackageCheck=PASS"
+          Add-Content integration-report.txt "LoaderByteComparison=PASS"
+          "WFAS_PACKAGE=$($zip.FullName)" | Out-File $env:GITHUB_ENV -Append
+          "WFAS_PACKAGE_HASH=$zipHash" | Out-File $env:GITHUB_ENV -Append
+          "WFAS_BASELINE=$baselineCore" | Out-File $env:GITHUB_ENV -Append
+          "WFAS_CANDIDATE=$core" | Out-File $env:GITHUB_ENV -Append
+          "WFAS_LOADER=$loader" | Out-File $env:GITHUB_ENV -Append
+      - name: Run Developer Center full package validator
+        shell: pwsh
+        run: |
+          $arguments = @('--package-check',$env:PRODUCT,$env:REVIT_YEAR,$env:NEXT_VERSION,$env:WFAS_PACKAGE,$env:WFAS_PACKAGE_HASH)
+          $process = Start-Process -FilePath (Join-Path $env:GITHUB_WORKSPACE 'core/tools/DeveloperCenter/WFAS_Developer_Center.exe') -ArgumentList $arguments -Wait -PassThru
+          Write-Host ("Developer Center package-check exit: " + $process.ExitCode)
+          if ($process.ExitCode -ne 0) { throw 'Developer Center rejected the full package' }
+          Add-Content integration-report.txt 'CandidatePackageCheck=PASS'
+      - name: Create local PEReader receipt and verify exact runtime bytes
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'simple-approval-root'
+          $env:WFAS_SIMPLE_APPROVAL_ROOT = $root
+          $id = [guid]::NewGuid().ToString('N')
+          $job = Join-Path $root $id
+          New-Item -ItemType Directory -Force $job | Out-Null
+          Copy-Item $env:WFAS_PACKAGE (Join-Path $job 'package.zip')
+          $helper = 'core/tools/DeveloperCenter/runtime/MetadataApproval/MetadataApproval.exe'
+          & $helper --approve $env:PRODUCT $env:REVIT_YEAR $env:CHANNEL $id upgrade $env:WFAS_PACKAGE $env:WFAS_LOADER $env:WFAS_BASELINE $env:WFAS_CANDIDATE
+          if ($LASTEXITCODE -ne 0) { throw 'External PEReader approval failed' }
+          $receipt = Join-Path $job 'simple.approval'
+          $baselineCopy = Join-Path $job 'baseline.dll'
+          if (!(Test-Path $receipt) -or !(Test-Path $baselineCopy)) { throw 'Receipt or exact baseline copy missing' }
+          if ((Get-FileHash $baselineCopy -Algorithm SHA256).Hash -ne (Get-FileHash $env:WFAS_BASELINE -Algorithm SHA256).Hash) { throw 'Stored baseline differs from approved bytes' }
+          dotnet build core/tools/SimpleApprovalSmoke/SimpleApprovalSmoke.csproj -c Release -f net10.0
+          if ($LASTEXITCODE -ne 0) { throw 'Runtime receipt smoke build failed' }
+          & dotnet core/tools/SimpleApprovalSmoke/bin/Release/net10.0/SimpleApprovalSmoke.dll $env:PRODUCT $env:REVIT_YEAR $env:WFAS_LOADER $env:WFAS_BASELINE $env:WFAS_CANDIDATE $env:WFAS_BASELINE $receipt $id $env:WFAS_PACKAGE --verify-existing
+          if ($LASTEXITCODE -ne 0) { throw 'Exact-byte runtime receipt verification failed' }
+          $receiptHash = (Get-FileHash $receipt -Algorithm SHA256).Hash
+          Add-Content integration-report.txt ("RECEIPT_SHA256=" + $receiptHash + [Environment]::NewLine + "RESULT=PASS")
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS-Practical-Acceptance-${{ matrix.product.name }}-Revit${{ matrix.revit }}
+          path: integration-report.txt
+          if-no-files-found: error
