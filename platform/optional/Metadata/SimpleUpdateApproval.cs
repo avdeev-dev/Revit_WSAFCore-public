@@ -71,4 +71,64 @@ namespace WFAS.HotUpdate
             return CandidateVersion;
         }
     }
+    // Receipt is outside the ZIP, next to the locally staged request. Caller
+    // owns publish.lock. Write approval before publishing pending.txt; a
+    // duplicate write must never replace an existing approval.
+    internal static class SimpleApprovalStore
+    {
+        static void Ordinary(string path)
+        {
+            for(string p=Path.GetFullPath(path);!string.IsNullOrEmpty(p);p=Path.GetDirectoryName(p))
+                if((File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0)
+                    throw new InvalidDataException("Approval path is a reparse point.");
+        }
+        static string PathFor(string root,string id)
+        {
+            Guid parsed;
+            if(!Guid.TryParseExact(id,"N",out parsed)||parsed==Guid.Empty||parsed.ToString("N")!=id)
+                throw new InvalidDataException("Invalid request id.");
+            string job=Path.Combine(Path.GetFullPath(root),id);
+            if(!Directory.Exists(job))throw new InvalidDataException("Missing local request folder.");
+            Ordinary(job);
+            return Path.Combine(job,"simple.approval");
+        }
+        internal static void Write(string root,SimpleUpdateApproval approval)
+        {
+            string path=PathFor(root,approval.RequestId),temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try
+            {
+                using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                {
+                    byte[] bytes=Encoding.ASCII.GetBytes(approval.Canonical());
+                    if(bytes.Length>SimpleUpdateApproval.MaxText)throw new InvalidDataException("Approval size.");
+                    stream.Write(bytes,0,bytes.Length);stream.Flush(true);
+                }
+                File.Move(temp,path);
+            }
+            finally {if(File.Exists(temp))File.Delete(temp);}
+        }
+        internal static SimpleUpdateApproval Read(string root,string requestId)
+        {
+            string path=PathFor(root,requestId);
+            if(!File.Exists(path))throw new InvalidDataException("Missing local Simple approval.");
+            Ordinary(path);
+            using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
+            {
+                if(stream.Length<=0||stream.Length>SimpleUpdateApproval.MaxText)
+                    throw new InvalidDataException("Approval size.");
+                var bytes=new byte[(int)stream.Length];int offset=0;
+                while(offset<bytes.Length)
+                {
+                    int n=stream.Read(bytes,offset,bytes.Length-offset);
+                    if(n==0)throw new EndOfStreamException();
+                    offset+=n;
+                }
+                if(stream.ReadByte()!=-1)throw new InvalidDataException("Approval changed.");
+                var result=SimpleUpdateApproval.Parse(bytes);
+                if(result.RequestId!=requestId)throw new InvalidDataException("Approval request mismatch.");
+                return result;
+            }
+        }
+    }
+
 }
