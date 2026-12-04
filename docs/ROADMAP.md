@@ -74,3 +74,7 @@
 ## Update 2.0 checkpoint
 
 Common policy, package verifier/producer, disk storage and GitHub release reader/tag binding passed their separate host tests. Startup coordinator added on dev/update-2.0; real Revit adapters and activation tests remain open. No product releases or Stable changed.
+
+- [x] Host-independent startup trial/recovery coordinator, including real killed CI child process; matrix 47402930382 passed 4/4.
+- [x] In-process PE compatibility alpha gate using actual compiled synthetic DLLs; matrix 47403504617 passed 4/4 (668 cumulative assertions), one net48 nullable-flow warning corrected in follow-up.
+- [ ] Integrate Revit Bootstrap/command routing and hot activation with actual product DLLs, persist approved provenance, validate net48 dependency isolation in Revit and perform end-to-end acceptance.
