@@ -10,13 +10,13 @@ static class PackageTests
     static int count;
     static void Check(bool yes,string name){if(!yes)throw new Exception(name);count++;Console.WriteLine("PASS "+name);}
     static void Reject(Action a,string name){try{a();}catch(InvalidDataException){Check(true,name);return;}catch(ArgumentException){Check(true,name);return;}throw new Exception(name);}
-    static byte[] D(int x)=>new byte[]{0x4d,0x5a,(byte)x};
+    internal static byte[] D(int x)=>new byte[]{0x4d,0x5a,(byte)x};
     static string H(byte[] b)=>PackageVerifier.Sha256(b);
-    static PackageLayout L()=>new PackageLayout("bootstrap/Tools.Bootstrap.dll","version/Tools.Loader.dll","version/Tools.Core.dll","Tools.addin",new[]{"version/Dependency.dll"});
-    static Dictionary<string,byte[]> Files(PackageLayout l)=>new Dictionary<string,byte[]>{
+    internal static PackageLayout L()=>new PackageLayout("bootstrap/Tools.Bootstrap.dll","version/Tools.Loader.dll","version/Tools.Core.dll","Tools.addin",new[]{"version/Dependency.dll"});
+    internal static Dictionary<string,byte[]> Files(PackageLayout l)=>new Dictionary<string,byte[]>{
         {l.BootstrapPath,D(1)},{l.LoaderPath,D(2)},{l.CorePath,D(3)},{l.AddinPath,Encoding.ASCII.GetBytes("<RevitAddIns/>")},{"version/Dependency.dll",D(4)}};
-    static Dictionary<string,string> Hashes(Dictionary<string,byte[]> f)=>f.ToDictionary(x=>x.Key,x=>H(x.Value),StringComparer.Ordinal);
-    static byte[] Zip(Dictionary<string,byte[]> f,string extra=null,string missing=null,string manifestOverride=null,bool symlink=false,bool duplicate=false)
+    internal static Dictionary<string,string> Hashes(Dictionary<string,byte[]> f)=>f.ToDictionary(x=>x.Key,x=>H(x.Value),StringComparer.Ordinal);
+    internal static byte[] Zip(Dictionary<string,byte[]> f,string extra=null,string missing=null,string manifestOverride=null,bool symlink=false,bool duplicate=false)
     {
         using(var ms=new MemoryStream()){
             using(var zip=new ZipArchive(ms,ZipArchiveMode.Create,true)){
