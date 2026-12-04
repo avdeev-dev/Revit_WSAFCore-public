@@ -33,6 +33,12 @@ static class Program
         Reject(()=>R(2,archive:'z'),"invalid digest");
         Reject(()=>new VersionState(current,pending:next),"pending mode required");
         var initial=new VersionState(current,old);
+        var sameStable=R(2,'f',core:'1',channel:Channel.Stable);
+        Check(current.Key!=sameStable.Key,"identical archive bytes separated by channel");
+        var equalSwitch=initial.StageChannelSwitch(sameStable,true,true);
+        Check(equalSwitch.PendingKind==UpdateKind.ChannelSwitch&&equalSwitch.Pending.Equals(sameStable),"same version and bytes explicit channel switch");
+        Check(StateCodec.Decode(StateCodec.Encode(equalSwitch)).Pending.Equals(sameStable),"mixed state codec preserves channel identity");
+
         Reject(()=>new VersionState(current,R(1,channel:Channel.Stable)),"mixed channel history denied");
         Check(K(current,R(3,'2',channel:Channel.Stable),channel:Channel.Stable)==UpdateKind.Reject,"channel change requires migration");
         var staged=initial.Stage(next,Channel.Alpha,true,true);
