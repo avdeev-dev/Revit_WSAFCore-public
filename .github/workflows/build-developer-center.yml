@@ -54,8 +54,7 @@ jobs:
           Copy-Item runtime/MetadataApproval/MetadataApproval.exe "$out/runtime/MetadataApproval/MetadataApproval.exe"
           & ./WFAS_Developer_Center.exe --package-portable --zip-only --output $out
           if ($LASTEXITCODE -ne 0) { throw 'Portable packaging failed' }
-          Compress-Archive -Path WFAS_Developer_Center.exe,README_0.1.0.txt,VERSION.txt,../MetadataApproval -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
-          Compress-Archive -Path DeveloperCenter.cs,NativeBuild.cs,PublicPackageDiagnostics.cs,ReleaseChannel.cs,SignedReleaseManifest.cs,ToolsLoaderVersionPolicy.cs,MetadataWorkerPackage.cs,PublicSignedReceiver.cs,METADATA_WORKER.md,DeveloperCenter.ico,DeveloperCenter.manifest,BUILD_DEVELOPER_CENTER.bat,README_0.1.0.txt,VERSION.txt -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
+          Compress-Archive -Path DeveloperCenter.cs,NativeBuild.cs,PublicPackageDiagnostics.cs,ReleaseChannel.cs,SignedReleaseManifest.cs,ToolsLoaderVersionPolicy.cs,MetadataWorkerPackage.cs,PublicSignedReceiver.cs,METADATA_WORKER.md,DeveloperCenter.ico,DeveloperCenter.manifest,BUILD_DEVELOPER_CENTER.bat,README_0.1.0.txt,VERSION.txt,../MetadataApproval -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
           Get-ChildItem $out -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content "$out/SHA256.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
