@@ -11,6 +11,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # .NET 10
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish self-contained MetadataApproval helper
+        shell: pwsh
+        working-directory: tools/DeveloperCenter
+        run: |
+          dotnet publish ../MetadataApproval/MetadataApproval.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o runtime/MetadataApproval
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path runtime/MetadataApproval/MetadataApproval.exe)) { throw 'MetadataApproval publish failed' }
       - name: Compile WPF application
         shell: pwsh
         working-directory: tools/DeveloperCenter
@@ -34,7 +43,11 @@ jobs:
           $out = Join-Path $env:GITHUB_WORKSPACE 'build-output'
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item WFAS_Developer_Center.exe,BUILD_REPORT.txt,README_0.1.0.txt,VERSION.txt $out
-          Compress-Archive -Path WFAS_Developer_Center.exe,README_0.1.0.txt,VERSION.txt -DestinationPath "$out/WFAS_Developer_Center_${version}.zip"
+          New-Item -ItemType Directory -Force "$out/runtime/MetadataApproval" | Out-Null
+          Copy-Item runtime/MetadataApproval/MetadataApproval.exe "$out/runtime/MetadataApproval/MetadataApproval.exe"
+          & ./WFAS_Developer_Center.exe --package-portable --zip-only --output $out
+          if ($LASTEXITCODE -ne 0) { throw 'Portable packaging failed' }
+          Compress-Archive -Path WFAS_Developer_Center.exe,README_0.1.0.txt,VERSION.txt,../MetadataApproval -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
           Compress-Archive -Path DeveloperCenter.cs,NativeBuild.cs,PublicPackageDiagnostics.cs,ReleaseChannel.cs,SignedReleaseManifest.cs,ToolsLoaderVersionPolicy.cs,MetadataWorkerPackage.cs,PublicSignedReceiver.cs,METADATA_WORKER.md,DeveloperCenter.ico,DeveloperCenter.manifest,BUILD_DEVELOPER_CENTER.bat,README_0.1.0.txt,VERSION.txt -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
           Get-ChildItem $out -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content "$out/SHA256.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

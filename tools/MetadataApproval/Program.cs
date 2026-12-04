@@ -56,6 +56,11 @@ internal static class Program
     {
         try
         {
+            if(args.Length==1&&args[0]=="--version")
+            {
+                Console.WriteLine("WFAS MetadataApproval 1");
+                return 0;
+            }
             Require(args.Length==10&&args[0]=="--approve",
                 "Usage: --approve product year channel requestId upgrade package.zip loader.dll active.dll candidate.dll");
             string product=args[1],year=args[2],channel=args[3],id=args[4],operation=args[5];
