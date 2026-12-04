@@ -124,11 +124,11 @@ jobs:
       - name: Run Developer Center full package validator
         shell: pwsh
         run: |
-          $marker = Join-Path $env:RUNNER_TEMP 'package-check.pass'
-          $env:WFAS_PACKAGE_CHECK_MARKER = $marker
+          $marker = Join-Path $env:GITHUB_WORKSPACE 'core/tools/DeveloperCenter/package-check.pass'
           Remove-Item $marker -ErrorAction SilentlyContinue
           & ./core/tools/DeveloperCenter/WFAS_Developer_Center.exe --package-check $env:PRODUCT $env:REVIT_YEAR $env:NEXT_VERSION $env:WFAS_PACKAGE $env:WFAS_PACKAGE_HASH
           if (!(Test-Path $marker)) { throw 'Developer Center did not write package-check pass evidence' }
+          Remove-Item $marker
       - name: Create local PEReader receipt and verify exact runtime bytes
         shell: pwsh
         run: |

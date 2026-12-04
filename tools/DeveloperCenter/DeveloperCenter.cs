@@ -1403,9 +1403,7 @@ partial class Center : Window {
  static int PackageCheckCommand(string[] args){
    int product=args[1]=="WFAS_Tools"?0:args[1]=="WFAS_Calculations"?1:args[1]=="PBCord"?2:-1;
    string year=args[2],version=args[3],zip=Path.GetFullPath(args[4]),expected=args[5];
-   string marker=Environment.GetEnvironmentVariable("WFAS_PACKAGE_CHECK_MARKER");
-   if(string.IsNullOrWhiteSpace(marker))marker=Path.Combine(Path.GetTempPath(),"WFAS-PackageCheck-"+Guid.NewGuid().ToString("N")+".pass");
-   marker=Path.GetFullPath(marker);
+   string marker=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"package-check.pass");
    if(product<0||!new[]{"2024","2025","2026","2027"}.Contains(year)||!Regex.IsMatch(version,@"\A[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\z")||!Regex.IsMatch(expected,@"\A[A-Fa-f0-9]{64}\z")||!File.Exists(zip))return 2;
    string stage=Path.Combine(Path.GetTempPath(),"WFAS_DC_PackageCheck_"+Guid.NewGuid().ToString("N"));
    try{
