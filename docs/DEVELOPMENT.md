@@ -12,3 +12,22 @@
 10. Обновления и откат тестировать на отдельном окружении; не перезаписывать загруженные DLL небезопасным способом.
 
 Защиту main, PR и проверки CI настроить отдельно после определения процесса сборки.
+
+
+## Текущая кандидатная линия — 2026-12-04
+
+Разработка распространения выполняется только в кандидатных ветках:
+
+- Core / Tools / PBCord: `dev/hot-update-simple-candidate`.
+- Calculations: `dev/hot-update-lite-build-baseline-candidate`.
+
+Зафиксированные версии: WFAS_Tools 4.5.13, PBCord 0.7.2, WFAS_Calculations 0.6.6; Developer Center 0.6.5. Перед следующим изменением заново проверить HEAD, VERSION и документацию соответствующего репозитория.
+
+Последняя автоматическая приёмка Core-кандидата:
+
+- 12/12 текущих продуктовых пакетов Revit 2024–2027 приняты полным `Developer Center --package-check` после проверки внешнего SHA256.
+- 8/8 кандидатных интеграционных сценариев Tools/PBCord пройдены.
+- 8/8 внешних PEReader / WFAS-SIMPLE-1 receipt сценариев пройдены.
+- Developer Center собран через `BUILD_DEVELOPER_CENTER.bat --compile-only`; Portable и Source ZIP проверены на отсутствие MetadataWorker; Portable smoke прошёл с ограниченным системным PATH.
+
+Подробные run ID и остаточные gates ведутся в `PUBLIC_PREFLIGHT.md`. Эти результаты подтверждают сборку, упаковку и host-side интеграцию, но не заменяют установку и ручную проверку в Revit. Stable, теги и employee distribution не публиковать без отдельного подтверждения владельца.

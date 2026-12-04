@@ -43,3 +43,8 @@ Remove the Developer Center's legacy Worker compile, packaging, package-inspecti
 ## Acceptance discipline
 
 Separate evidence into source review, compilation, automated tests, package validation, clean-Windows installation and manual Revit acceptance. A successful Actions run or matching SHA256 does not prove installation or runtime behavior in Revit. No public Stable release is authorized until all required gates pass.
+
+
+## Последнее подтверждённое состояние — 2026-12-04
+
+Core candidate source перед этим обновлением документации: `259d2e3edfffc8e5c27e293f8c6a0711e9e6e579`. Developer Center 0.6.5 собран через локальный batch build; Standalone/Portable и Source ZIP прошли автоматические проверки. Текущие продуктовые версии прошли 12/12 полных package-check, интеграция Tools/PBCord — 8/8, внешний PEReader receipt — 8/8. Актуальные ссылки на run ID, артефакт и незакрытые ручные gates находятся в `PUBLIC_PREFLIGHT.md`.

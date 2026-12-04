@@ -15,13 +15,14 @@ Owner-reported aggregate: 12/12 archives open; internal SHA256 entries match; Me
 ## Developer Center 0.6.5
 
 - [x] Core candidate commit contains no compile/runtime dependency on MetadataWorkerPackage.
-- [x] Standalone Developer Center EXE builds and self-test/UI smoke tests pass.
+- [x] Standalone Developer Center EXE builds and self-test/UI smoke tests pass through the local batch build.
 - [x] Portable archive contains Developer Center EXE and MetadataApproval.exe, and contains no MetadataWorker files.
-- [x] Source ZIP contains only the current Developer Center source/build inputs and no legacy Worker source.
-- [ ] Full-package validator accepts the actual Worker-free product ZIPs for every product/year.
+- [x] Source ZIP was expanded and verified to contain no legacy Worker source/files/directories.
+- [x] Developer Center full-package validator passed for all 12 current product/year builds.
 - [x] Hot Update Simple integration validates Tools and PBCord package checks and exact-byte receipt handoff (8/8 Revit matrix).
 - [x] Legacy Developer Center snapshots with old Worker rows remain readable without modifying installed legacy Worker folders.
-- [ ] Portable installation and first launch succeed on a clean Windows machine without Git, GitHub CLI or .NET SDK installed for the end user.
+- [x] Portable extraction/first-launch smoke passed on Windows Server 2022 with system PATH restricted to Windows directories; bundled MinGit/GitHub CLI launched successfully without external dotnet on PATH.
+- [ ] Final user-workstation acceptance on clean Windows 10/11, including first-run permissions and configuration.
 
 ## Runtime acceptance
 
@@ -36,9 +37,11 @@ Owner-reported aggregate: 12/12 archives open; internal SHA256 entries match; Me
 Stable branches, tags, GitHub Releases and employee distribution remain unchanged until the preflight is complete and the owner explicitly approves publication. Do not interpret public repository visibility, green CI, archive hashes or local receipt creation as release authorization.
 
 
-## CI evidence — 2026-12-04
+## Final CI evidence — 2026-12-04
 
-- Developer Center 0.6.5 standalone/Portable build: run `47351720928`, successful; artifact `15849029097`.
-- Hot Update Simple package integration for Tools/PBCord: run `47351328015`, 8/8 successful.
-- External PEReader and exact-byte receipt matrix: run `47351328030`, 8/8 successful.
-- A separate 12-case Developer Center package-validation matrix for the current product versions has been added; it remains pending execution.
+- Developer Center 0.6.5 local batch build, Standalone, Portable, Source ZIP and clean-PATH smoke: [run 47353792233](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47353792233), artifact `15851152345`.
+- Current product packages through Developer Center full-package validation: run `47352691022`, 12/12 successful.
+- Next-version Tools/PBCord package integration: run `47352691022`, 8/8 successful.
+- External PEReader and WFAS-SIMPLE-1 receipt matrix: [run 47353792281](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47353792281), 8/8 successful.
+
+Remaining gates are physical clean-Windows 10/11 workstation acceptance, manual Revit installation/runtime/rollback acceptance, and the unified candidate distribution bundle. Stable is not published.

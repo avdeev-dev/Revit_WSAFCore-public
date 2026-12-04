@@ -10,13 +10,18 @@
 
 ## Сборки
 
-GitHub Actions: ручной запуск platform-tests, Developer Center (EXE без MinGit и GitHub CLI) и Installer. Проверка Revit 2024–2027 — отдельная матрица. Принятые релизы публикуются отдельно после испытаний. Автономные тесты не заменяют практическую приёмку в Revit.
+GitHub Actions: platform-tests, Developer Center standalone/Portable (в Portable встроены MinGit и GitHub CLI) и Installer. Проверка Revit 2024–2027 выполняется отдельной матрицей. Автономные тесты и SHA256 не заменяют практическую приёмку в Revit.
 
 ## Документация
 
 - [Архитектура](docs/ARCHITECTURE.md)
+- [Контекст проекта](docs/PROJECT_CONTEXT.md)
 - [UI](docs/UI_STANDARD.md)
 - [Разработка](docs/DEVELOPMENT.md)
+- [Дорожная карта](docs/ROADMAP.md)
+- [Hot Update Simple](docs/HOT_UPDATE_SIMPLE.md)
+- [Public Distribution](docs/PUBLIC_DISTRIBUTION.md)
+- [Preflight распространения](docs/PUBLIC_PREFLIGHT.md)
 - [Безопасность](SECURITY.md)
 
 ## Лицензия

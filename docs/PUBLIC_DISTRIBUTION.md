@@ -38,3 +38,10 @@ Current product versions: WFAS_Tools 4.5.13, PBCord 0.7.2 and WFAS_Calculations 
 ## CI evidence — 2026-12-04
 
 Developer Center 0.6.5 standalone/Portable packaging succeeded (Actions run `47351720928`, artifact `15849029097`). Hot Update Simple package integration passed all 8 Tools/PBCord Revit combinations (run `47351328015`), and external PEReader receipt verification passed all 8 combinations (run `47351328030`). A separate matrix has been added to validate the current 12 product/year packages with Developer Center's own full-package checker. Stable remains unchanged and unpublished.
+
+
+## Final candidate validation — 2026-12-04
+
+Developer Center 0.6.5 was built using the repository's own `BUILD_DEVELOPER_CENTER.bat --compile-only` path. Standalone EXE, Portable ZIP, Source ZIP, archive SHA256, absence of MetadataWorker and clean-PATH runtime smoke all passed in Actions run `47353792233` (artifact `15851152345`). Developer Center accepted all 12 current product/year packages in run `47352691022`; the 8 next-version Tools/PBCord integration cases also passed in that run. External PEReader/WFAS-SIMPLE-1 receipt verification passed 8/8 in run `47353792281`.
+
+The remaining candidate work is to assemble Developer Center Portable plus the 12 product ZIPs into one checksummed distribution bundle, perform a separate Windows 10/11 workstation installation and complete manual Revit runtime/rollback acceptance. Stable branches, tags and GitHub Releases remain untouched.

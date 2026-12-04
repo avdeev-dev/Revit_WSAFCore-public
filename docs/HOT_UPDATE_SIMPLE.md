@@ -56,3 +56,15 @@ The Developer Center migration removes the legacy MetadataWorker package policy 
 - Hot Update Simple package integration completed 8/8 Tools/PBCord Revit cases in run `47351328015`.
 - External PEReader preflight and exact-byte receipt verification completed 8/8 cases in run `47351328030`.
 - The integration workflow now includes a separate 12-case package-validation matrix for the current Tools 4.5.13, PBCord 0.7.2 and Calculations 0.6.6 packages. Its execution is pending.
+
+
+## Final Developer Center 0.6.5 validation — 2026-12-04
+
+- Developer Center built through the actual `BUILD_DEVELOPER_CENTER.bat --compile-only` procedure.
+- Standalone EXE, MetadataApproval self-contained publish, self-test and UI smoke passed.
+- Portable ZIP and Source ZIP were expanded and checked; neither contains MetadataWorker. Both archive SHA256 values were checked.
+- Portable was launched on a Windows Server 2022 runner with the system PATH restricted to Windows directories; bundled MinGit and GitHub CLI runtime checks passed.
+- Developer Center accepted 12/12 current product packages: Tools 4.5.13, PBCord 0.7.2 and Calculations 0.6.6 for Revit 2024–2027.
+- Next-version integration passed 8/8 Tools/PBCord cases; external PEReader receipt preflight passed 8/8.
+
+Remaining acceptance is limited to a separate clean Windows 10/11 workstation, manual installation and update/rollback inside Revit, and assembly of the single candidate distribution bundle. No Stable release has been created.
