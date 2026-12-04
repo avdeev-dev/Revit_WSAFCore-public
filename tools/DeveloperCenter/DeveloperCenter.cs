@@ -1399,7 +1399,23 @@ partial class Center : Window {
  static readonly string[] Required={"INSTALL.bat","UNINSTALL.bat","ROLLBACK.bat","VKiPT_Utilities.addin","VKiPT_Utilities_B.addin","revit_version.txt","VKiPT_Utilities\\VKiPT.Utilities.Core.dll","VKiPT_Utilities\\VKiPT.Utilities.dll","VKiPT_Utilities\\github.ini","VKiPT_Utilities\\permissions.json"};
  readonly string home=AppDomain.CurrentDomain.BaseDirectory, cfg=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WFAS_Developer_Center");
  Dictionary<string,TextBox> fields=new Dictionary<string,TextBox>(); ComboBox year=new ComboBox(); RichTextBox output=new RichTextBox(); TextBlock status=new TextBlock(), versionLabel=new TextBlock(), summary=new TextBlock(); ProgressBar activity=new ProgressBar(); StackPanel nav=new StackPanel(), actions=new StackPanel(); ContentControl content=new ContentControl(); Dictionary<string,FrameworkElement> pages=new Dictionary<string,FrameworkElement>(); string logPath; bool busy,dark; string repo,git,build,pub,branch,remote,selected; string current="Обзор";
- [STAThread] static int Main(string[] args){if(args.Length>0&&args[0]=="--inspect-signed-package")return InspectSignedPackageCommand(args);if(args.Length>0&&args[0]=="--package-portable")return PackagePortable(args.Skip(1).ToArray());if(args.Length==1&&args[0]=="--self-test")return SelfTest();if(args.Length==1&&args[0]=="--runtime-test")return RuntimeTest();if(args.Length==1&&args[0]=="--ui-test")return UiTest();var app=new Application();return app.Run(new Center());}
+ [STAThread] static int Main(string[] args){if(args.Length>0&&args[0]=="--inspect-signed-package")return InspectSignedPackageCommand(args);if(args.Length==6&&args[0]=="--package-check")return PackageCheckCommand(args);if(args.Length>0&&args[0]=="--package-portable")return PackagePortable(args.Skip(1).ToArray());if(args.Length==1&&args[0]=="--self-test")return SelfTest();if(args.Length==1&&args[0]=="--runtime-test")return RuntimeTest();if(args.Length==1&&args[0]=="--ui-test")return UiTest();var app=new Application();return app.Run(new Center());}
+ static int PackageCheckCommand(string[] args){
+   int product=args[1]=="WFAS_Tools"?0:args[1]=="WFAS_Calculations"?1:args[1]=="PBCord"?2:-1;
+   string year=args[2],version=args[3],zip=Path.GetFullPath(args[4]),expected=args[5];
+   if(product<0||!new[]{"2024","2025","2026","2027"}.Contains(year)||!Regex.IsMatch(version,@"\A[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\z")||!Regex.IsMatch(expected,@"\A[A-Fa-f0-9]{64}\z")||!File.Exists(zip))return 2;
+   string stage=Path.Combine(Path.GetTempPath(),"WFAS_DC_PackageCheck_"+Guid.NewGuid().ToString("N"));
+   try{
+     Need(Hash(zip).Equals(expected,StringComparison.OrdinalIgnoreCase),"Outer package SHA256 mismatch");
+     RequireExpectedName(zip,product,year,version);
+     Directory.CreateDirectory(stage);
+     ExtractChecked(zip,stage,product:product,revitYear:year);
+     CheckPackage(stage,product,year,version);
+     Console.WriteLine("PASS: Developer Center full package validation; "+ProjectIds[product]+" / Revit "+year+" / "+version);
+     return 0;
+   }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
+   finally{try{if(Directory.Exists(stage))Directory.Delete(stage,true);}catch{}}
+ }
  string Read(string k,string fallback){try{string f=Path.Combine(cfg,k+".txt");return File.Exists(f)?File.ReadAllText(f,Encoding.UTF8).Trim():fallback;}catch{return fallback;}}
  static SolidColorBrush Brush(string hex){return (SolidColorBrush)new BrushConverter().ConvertFromString(hex);}
  void Palette(){Resources["Canvas"]=Brush(dark?"#202124":"#F3F5F7");Resources["Surface"]=Brush(dark?"#292B30":"#FFFFFF");Resources["Ink"]=Brush(dark?"#F1F3F5":"#172334");Resources["Muted"]=Brush(dark?"#B8C1CC":"#526579");Resources["Edge"]=Brush(dark?"#41454C":"#DCE3EB");Resources["Hover"]=Brush(dark?"#353B44":"#E8EFF7");Resources["Accent"]=Brush("#0067B8");}
