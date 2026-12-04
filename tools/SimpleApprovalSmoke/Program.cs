@@ -18,14 +18,15 @@ internal static class Program
     {
         try
         {
-            if(args.Length!=9)throw new ArgumentException("product year loader old new raw-hash receipt id fixture-package");
-            string product=args[0],year=args[1],channel="Alpha",receipt=args[6],id=args[7];
+            if(args.Length!=9&&args.Length!=10)throw new ArgumentException("product year loader old new raw-hash receipt id fixture-package");
+            string product=args[0],year=args[1],channel=product=="WFAS_Tools"?"Alpha":"main",receipt=args[6],id=args[7]; bool verifyOnly=args.Length==10&&args[9]=="--verify-existing";
             byte[] loader=File.ReadAllBytes(args[2]),baseline=File.ReadAllBytes(args[3]),candidate=File.ReadAllBytes(args[4]);
             byte[] raw=File.ReadAllBytes(args[5]);
             // Fixture package digest is calculated from an actual CI-created file.
             // This is not package validation or authorization of a release.
             string packageHash=SimpleUpdateApproval.Hash(File.ReadAllBytes(args[8]));
 #if NET10_0
+            if(!verifyOnly){
             var issued=SimpleUpdatePreflight.Check(product,year,channel,id,packageHash,"upgrade",loader,baseline,candidate);
             File.WriteAllBytes(receipt,Encoding.ASCII.GetBytes(issued.Canonical()));
             Console.WriteLine("PASS: external full PE preflight of real assemblies");
@@ -38,6 +39,7 @@ internal static class Program
             Reject(()=>SimpleUpdatePreflight.Check(product,year=="2024"?"2025":"2024",channel,id,packageHash,"upgrade",loader,baseline,candidate),"wrong Revit year");
             Reject(()=>SimpleUpdatePreflight.Check(product=="PBCord"?"WFAS_Tools":"PBCord",year,channel,id,packageHash,"upgrade",loader,baseline,candidate),"wrong product");
             Reject(()=>SimpleUpdatePreflight.Check(product,year,channel,id,packageHash,"rollback",loader,candidate,raw),"changed AssemblyRef.HashValue rejected before approval");
+            }
 #endif
             var bytes=File.ReadAllBytes(receipt);
             var approval=SimpleUpdateApproval.Parse(bytes);
