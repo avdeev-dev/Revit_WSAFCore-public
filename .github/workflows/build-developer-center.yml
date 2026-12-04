@@ -53,7 +53,7 @@ jobs:
           New-Item -ItemType Directory -Force "$out/runtime/MetadataApproval" | Out-Null
           Copy-Item runtime/MetadataApproval/MetadataApproval.exe "$out/runtime/MetadataApproval/MetadataApproval.exe"
           & ./WFAS_Developer_Center.exe --package-portable --zip-only --output $out
-          if (Test-Path 'PACKAGE_PORTABLE.log') { Get-Content 'PACKAGE_PORTABLE.log' | Write-Host }
+          if (Test-Path 'tools/DeveloperCenter/PACKAGE_PORTABLE.log') { Get-Content 'tools/DeveloperCenter/PACKAGE_PORTABLE.log' | Write-Host }
           if (!(Test-Path (Join-Path $out 'PORTABLE_REPORT.txt'))) { throw 'Portable package report missing; inspect PACKAGE_PORTABLE.log' }
           Get-ChildItem $out -Force -Recurse | ForEach-Object { Write-Host $_.FullName }
           Compress-Archive -Path DeveloperCenter.cs,NativeBuild.cs,PublicPackageDiagnostics.cs,ReleaseChannel.cs,SignedReleaseManifest.cs,ToolsLoaderVersionPolicy.cs,MetadataWorkerPackage.cs,PublicSignedReceiver.cs,METADATA_WORKER.md,DeveloperCenter.ico,DeveloperCenter.manifest,BUILD_DEVELOPER_CENTER.bat,README_0.1.0.txt,VERSION.txt,../MetadataApproval -DestinationPath "$out/WFAS_Developer_Center_${version}_Source.zip"
