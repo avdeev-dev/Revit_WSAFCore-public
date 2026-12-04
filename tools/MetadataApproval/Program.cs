@@ -76,6 +76,12 @@ internal static class Program
             string job=Path.Combine(Path.GetFullPath(root),id);Ordinary(job);
             Require(Directory.Exists(job),"Missing local request folder.");
             var approval=SimpleUpdatePreflight.Check(product,year,channel,id,packageHash,operation,loader,active,candidate);
+            string baselinePath=Path.Combine(job,"baseline.dll");
+            using(var output=new FileStream(baselinePath,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {
+                output.Write(active,0,active.Length);
+                output.Flush(true);
+            }
             SimpleApprovalStore.Write(root,approval);
             Console.WriteLine("PASS: external PEReader approval created for exact package and DLL bytes.");
             return 0;
