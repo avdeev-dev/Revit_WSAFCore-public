@@ -26,7 +26,7 @@ namespace WFAS.HotUpdate
             Guid id;
             if((product!="WFAS_Tools"&&product!="PBCord")||
                 (year!="2024"&&year!="2025"&&year!="2026"&&year!="2027")||
-                (channel!="Alpha"&&channel!="Stable")||
+                !(product=="WFAS_Tools"?(channel=="Alpha"||channel=="Stable"):(product=="PBCord"&&channel=="main"))||
                 !Guid.TryParseExact(requestId,"N",out id)||id==Guid.Empty||id.ToString("N")!=requestId||
                 !new[]{packageHash,loaderHash,baselineHash,candidateHash}.All(IsHash)||
                 baselineHash==candidateHash||!ValidVersion(baselineVersion)||!ValidVersion(candidateVersion)||

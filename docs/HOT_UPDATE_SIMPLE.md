@@ -17,3 +17,8 @@ Approved direction: move metadata evaluation out of Revit, not delete compatibil
 - Remaining: connect actual Developer Center package validation and local publishing, define safe persistence and migration of existing queue formats, integrate product loaders and snapshots, bump versions, build/verify actual packages and installer, real Windows/Revit acceptance. No live activation enabled by this candidate. No package or release may be declared accepted solely because smoke checks pass.
 
 Baseline pins: Tools 094efbcf45870f2dde6e2b5a90ca48b0ca356827; PBCord f382fab859c91bd0e01a4cbc4b0fa7f4a58c4aa2 (both four-year compile matrices green). Core 16bcb79612a4410e67bdc15d72413c69f5c8bb1c. Do not modify main/Alpha/Stable, private repositories or parallel PBCord acceptance.
+
+
+## External approval helper
+
+Added a self-contained .NET 10 Developer Center helper candidate. It validates the exact package SHA256, confirms the candidate core bytes equal the core entry inside that package, then uses the full PEReader gate against the installed loader and active baseline. It writes a local WFAS-SIMPLE-1 receipt only inside the already-created request folder. The helper is not a Revit process worker and is not included in product packages. Only upgrades are enabled; rollback stays closed pending verified history integration. This is still an isolated candidate: Developer Center queue publication and product loader consumption are not connected yet.

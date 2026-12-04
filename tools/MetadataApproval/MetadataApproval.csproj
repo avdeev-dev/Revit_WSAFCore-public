@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>MetadataApproval</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../platform/optional/Metadata/SimpleUpdateApproval.cs" Link="SimpleUpdateApproval.cs" />
+    <Compile Include="../../platform/optional/Metadata/SimpleUpdatePreflight.cs" Link="SimpleUpdatePreflight.cs" />
+    <Compile Include="../../platform/optional/Metadata/HotContractPeGate.cs" Link="HotContractPeGate.cs" />
+    <Compile Include="../../platform/src/WFAS.HotUpdate/HotContractPolicy.cs" Link="HotContractPolicy.cs" />
+  </ItemGroup>
+</Project>
