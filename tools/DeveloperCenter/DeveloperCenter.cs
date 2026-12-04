@@ -1033,7 +1033,7 @@ partial class Center : Window {
     string request=Path.Combine(root,"pending.txt");
     if(!File.Exists(request)){MessageBox.Show("Нет запроса обновления.","PBCord");return;}
     var lines=File.ReadAllLines(request);Guid id;
-    if(lines.Length!=2||!Guid.TryParseExact(lines[0],"N",out id))throw new InvalidDataException("Некорректный запрос");
+    if((lines.Length!=2&&lines.Length!=5)||!Guid.TryParseExact(lines[0],"N",out id))throw new InvalidDataException("Некорректный запрос");
     string file=Path.Combine(root,"status_"+id.ToString("N")+".txt");
     string state=File.Exists(file)?File.ReadAllText(file).Trim():"pending";
     MessageBox.Show(state=="activated"?"Revit подтвердил активацию ядра.":state=="failed"?"Активация не выполнена. Проверьте локальный журнал PBCord.":state=="rolled_back"?"Выполнен откат ядра. Проверьте журнал PBCord.":state=="restart_required"?"Достигнут лимит сеанса. Перезапустите Revit: совместимое ядро будет обработано автоматически. Если изменился загрузчик, нужна полная установка.":"Подтверждение ещё не получено.","PBCord");
@@ -1049,8 +1049,9 @@ partial class Center : Window {
    string pending=Path.Combine(root,"pending.txt");SafePath(pending);
    if(!File.Exists(pending))return;
    var rows=HotLines(ReadHotSmall(pending));Guid old=Guid.Empty;
-   Need(rows.Length==2&&Guid.TryParseExact(rows[0],"N",out old)&&old!=Guid.Empty,"Некорректная очередь PBCord");
+   Need((rows.Length==2||rows.Length==5)&&Guid.TryParseExact(rows[0],"N",out old)&&old!=Guid.Empty,"Некорректная очередь PBCord");
    Need(Convert.FromBase64String(rows[1]).Length==32,"Некорректный SHA256 PBCord");
+   if(rows.Length==5)Need(Regex.IsMatch(rows[2],@"\\A[0-9A-F]{64}\\z")&&Regex.IsMatch(rows[3],@"\\A[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}\\z")&&rows[4]=="main","Некорректный WFAS-SIMPLE запрос PBCord");
    string ack=Path.Combine(root,"status_"+old.ToString("N")+".txt");
    Need(File.Exists(ack),"Дождитесь обработки предыдущего обновления PBCord");
    string state=ReadHotSmall(ack).Trim();
@@ -1065,6 +1066,24 @@ partial class Center : Window {
    string pending=Path.Combine(root,"pending.txt"),temp=Path.Combine(Path.GetDirectoryName(core),"request.tmp");
    File.WriteAllLines(temp,new[]{id,hash},Encoding.ASCII);
    if(File.Exists(pending))File.Replace(temp,pending,null);else File.Move(temp,pending);
+ }
+ static void PublishPbPointer(string root,string id,string core,string packageHash,string version,string channel){
+   string hash;using(var sha=SHA256.Create())using(var input=File.OpenRead(core))hash=Convert.ToBase64String(sha.ComputeHash(input));
+   string pending=Path.Combine(root,"pending.txt"),temp=Path.Combine(Path.GetDirectoryName(core),"request.tmp");
+   File.WriteAllLines(temp,new[]{id,hash,packageHash,version,channel},Encoding.ASCII);
+   if(File.Exists(pending))File.Replace(temp,pending,null);else File.Move(temp,pending);
+ }
+ static string PbActiveCorePath(string root,string installed){
+   foreach(string name in new[]{"active.txt","active.txt.bak"}){
+    string pointer=Path.Combine(root,name);SafePath(pointer);if(!File.Exists(pointer))continue;
+    var rows=File.ReadAllLines(pointer);Guid id;
+    Need((rows.Length==2||(rows.Length==3&&rows[2]=="selected")||rows.Length==5)&&Guid.TryParseExact(rows[0],"N",out id),"Некорректный активный указатель PBCord");
+    string candidate=Path.Combine(root,id.ToString("N"),"PBCord.dll");SafePath(candidate);Need(File.Exists(candidate),"Не найден активный PBCord.dll");
+    string hash;using(var sha=SHA256.Create())using(var input=File.OpenRead(candidate))hash=Convert.ToBase64String(sha.ComputeHash(input));
+    Need(hash==rows[1],"Активное ядро PBCord не совпадает с указателем");
+    return candidate;
+   }
+   return installed;
  }
  void QueueHot(string zip,string h,string y,string v){
    Need(Hash(zip)==h,"ZIP изменился после проверки");ConflictCheck(2,y);
@@ -1081,15 +1100,17 @@ partial class Center : Window {
    try {
    Directory.CreateDirectory(stage);
    ExtractChecked(zip,stage,product:2,revitYear:y);CheckPackage(stage,2,y,v);
-   WFAS.HotUpdate.MetadataWorkerPackage.RequireSameWorker(stage,AddinRoot(y),"PBCord",y);
-   if(y=="2024")Need(WorkerFiles(stage,2,y).Length>0,"MetadataWorker ещё не принят; требуется полная установка Revit 2024");
+   Need(WorkerFiles(stage,2,y).Length==0,"Новый Hot Update Simple пакет PBCord не должен содержать MetadataWorker");
    EnsurePbLoaderUnchanged(installed,Path.Combine(stage,@"PBCord\PBCord.Loader.dll"));
-   string core=Path.Combine(job,"PBCord.dll");
-   File.Copy(Path.Combine(stage,@"PBCord\PBCord.dll"),core,false);
+   string activeCore=PbActiveCorePath(root,Path.Combine(AddinRoot(y),@"PBCord\PBCord.dll"));
+   string packageCopy=Path.Combine(job,"package.zip");File.Copy(zip,packageCopy,false);
+   string candidate=Path.Combine(stage,@"PBCord\PBCord.dll");
+   CreateSimpleApproval("PBCord",y,"main",id,packageCopy,installed,activeCore,candidate,root);
+   string core=Path.Combine(job,"PBCord.dll");File.Copy(candidate,core,false);
    Directory.Delete(stage,true);
-   PublishPbPointer(root,id,core);
+   PublishPbPointer(root,id,core,Hash(packageCopy),v,"main");
    published=true;
-   Log("PBCord: запрос горячего обновления "+v+" / "+y+"; ID "+id+". Ожидается подтверждение Revit.");
+   Log("PBCord: WFAS-SIMPLE-1 запрос горячего обновления "+v+" / "+y+"; ID "+id+". Ожидается подтверждение Revit.");
    }finally{if(!published&&Directory.Exists(job))Directory.Delete(job,true);}
    }
  }
