@@ -109,6 +109,33 @@ static class BootstrapTests
                 recovered.ConfirmInitialized(b.Identity);
             }
             using(var tx=store.Open())Check(tx.ReadState().BlockedKeys.Contains(e.Identity.Key),"crashed candidate quarantined");
+            // Damage an already accepted version in a separate store. A live
+            // pin prevents recovery; after it is released the exact previous
+            // accepted version is restored without retaining the bad one.
+            var damageStore=Store(Path.Combine(root,"accepted-damage"));
+            IDisposable activePin;
+            string badPath;
+            using(var tx=damageStore.Open()){
+                tx.Initialize(a,true);tx.Stage(b,Channel.Alpha,true,false);
+                tx.BeginTrial(b.Identity,Channel.Alpha,true,false,true,false);tx.Confirm(b.Identity);
+                activePin=tx.Pin(b.Identity);badPath=tx.VerifiedLoader(b.Identity);
+            }
+            try{
+                File.WriteAllBytes(badPath,new byte[]{1,2,3});
+                bool conflict=false;
+                try{using(var ignored=Coordinator(damageStore).Prepare()){}}
+                catch(IOException){conflict=true;}
+                Check(conflict,"live accepted pin prevents corruption recovery");
+            }finally{activePin.Dispose();}
+            using(var restored=Coordinator(damageStore).Prepare()){
+                Check(restored.Mode==StartupMode.Recovered&&restored.Selected.Equals(a.Identity),"damaged active restores verified previous");
+                restored.ConfirmInitialized(a.Identity);
+            }
+            using(var tx=damageStore.Open()){
+                var s=tx.ReadState();
+                Check(s.Active.Equals(a.Identity)&&s.Previous==null&&s.BlockedKeys.Contains(b.Identity.Key),"damaged active quarantined not retained for rollback");
+                Reject(()=>tx.Stage(b,Channel.Alpha,true,false),"damaged active cannot automatically restage");
+            }
             Console.WriteLine("PASS "+count+" bootstrap startup/recovery assertions; actual child process crash, no Revit assembly load.");
         }finally{if(Directory.Exists(root))Directory.Delete(root,true);}
     }

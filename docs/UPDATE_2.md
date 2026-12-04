@@ -65,3 +65,7 @@ Hot revalidation can atomically demote the exact staged Hot candidate to NextSta
 ## Audit pass 1 — invariants and recovery
 
 Enforce single channel for accepted/pending/trial/previous state; channel changes require migration. Explicitly reject automatic reinstallation of a retained previous version after rollback (even if the same version has altered bytes). Quarantine exact pending identity on definite integrity/PE failure, without deleting the corrupt directory; transient I/O and policy deferral preserve pending. Verify release tag before AND after ZIP transfer. Regression tests added. Review covers shared Update 2.0 and touched Tools integration, not all legacy engineering algorithms. No Stable or release publication.
+
+## Audit pass 2 — accepted corruption recovery
+
+At startup only, a definite active stored-file integrity failure or missing file/directory can recover to the exact independently verified and approved previous accepted version, provided no pending/trial exists and an exclusive pin on the failed version can be obtained. Corrupted identity is quarantined; it is not retained as a rollback target. Temporary sharing/access errors, missing previous, other channel, invalid state or concurrent trial remain fail-closed. Does not execute a fallback after partial Revit initialization. Separate actual disk tamper/pin regression fixture added.
