@@ -20,14 +20,21 @@ static class PackageTests
     {
         using(var ms=new MemoryStream()){
             using(var zip=new ZipArchive(ms,ZipArchiveMode.Create,true)){
-                void Add(string name,byte[] data){var e=zip.CreateEntry(name);if(symlink&&name=="version/Dependency.dll")e.ExternalAttributes=unchecked((int)0xA0000000);using(var s=e.Open())s.Write(data,0,data.Length);}
+                void Add(string name,byte[] data){var e=zip.CreateEntry(name);using(var s=e.Open())s.Write(data,0,data.Length);}
                 foreach(var p in f.Where(x=>x.Key!=missing))Add(p.Key,p.Value);
                 if(extra!=null)Add(extra,new byte[]{1});
                 if(duplicate)Add("version/Tools.Core.dll",D(3));
                 string manifest=manifestOverride??string.Concat(Hashes(f).OrderBy(x=>x.Key,StringComparer.Ordinal).Select(x=>x.Value+"|"+x.Key+"\n"));
                 Add(PackageLayout.ManifestPath,Encoding.ASCII.GetBytes(manifest));
             }
-            return ms.ToArray();
+            var result=ms.ToArray();
+            if(symlink){
+                // Modify only the external-attributes field of the first
+                // central-directory entry; do not rely on newer ZipArchive APIs.
+                int p=BitConverter.ToInt32(result,result.Length-22+16);
+                result[p+38]=0;result[p+39]=0;result[p+40]=0;result[p+41]=0xA0;
+            }
+            return result;
         }
     }
     static ReleaseIdentity Id(byte[] z,PackageLayout l,Dictionary<string,byte[]> f,string loaderHash=null)
@@ -43,8 +50,8 @@ static class PackageTests
         Check(p.Paths.Count==5&&p.Identity.Equals(id),"package exact layout");
         var copy=p.CopyFile(l.CorePath);copy[0]=0;
         Check(p.CopyFile(l.CorePath)[0]==0x4d,"verified bytes immutable to caller");
-        Reject(()=>PackageVerifier.Verify(Zip(f,extra:"extra.exe"),Id(Zip(f,extra:"extra.exe"),l,f),l),"extra exe denied");
         void Bad(byte[] z,string n){Reject(()=>PackageVerifier.Verify(z,Id(z,l,f),l),n);}
+        Bad(Zip(f,extra:"extra.exe"),"extra exe denied");
         Bad(Zip(f,extra:"../evil.dll"),"traversal denied");
         Bad(Zip(f,extra:"version/tools.core.dll",missing:l.CorePath),"case alias denied");
         Bad(Zip(f,missing:l.CorePath),"missing file denied");

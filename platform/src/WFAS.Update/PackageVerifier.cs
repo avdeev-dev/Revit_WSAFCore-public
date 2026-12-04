@@ -95,6 +95,50 @@ namespace WFAS.Update
             if(hash==null||!Regex.IsMatch(hash,@"\A[0-9a-f]{64}\z"))throw new InvalidDataException("Noncanonical SHA256");
             return hash;
         }
+        static int U16(byte[] bytes,int p)
+        {
+            if(p<0||p>bytes.Length-2)throw new InvalidDataException("ZIP structure");
+            return bytes[p]|(bytes[p+1]<<8);
+        }
+        static uint U32(byte[] bytes,int p)
+        {
+            if(p<0||p>bytes.Length-4)throw new InvalidDataException("ZIP structure");
+            return (uint)(bytes[p]|(bytes[p+1]<<8)|(bytes[p+2]<<16)|(bytes[p+3]<<24));
+        }
+        // The producer emits ordinary single-disk ZIP32 without archive
+        // comments or directory placeholders. Check external attributes from
+        // the central directory because netstandard2.0 does not expose them.
+        // Extraction never interprets them: it will write regular file bytes.
+        static void ValidateDirectory(byte[] bytes,HashSet<string> allowed)
+        {
+            int end=bytes.Length-22;
+            if(end<0||U32(bytes,end)!=0x06054b50||U16(bytes,end+4)!=0||U16(bytes,end+6)!=0||
+                U16(bytes,end+8)!=allowed.Count||U16(bytes,end+10)!=allowed.Count||U16(bytes,end+20)!=0)
+                throw new InvalidDataException("Noncanonical ZIP directory");
+            uint length=U32(bytes,end+12),offset=U32(bytes,end+16);
+            if((long)offset+length!=end)throw new InvalidDataException("ZIP directory bounds");
+            int p=(int)offset;
+            var seen=new HashSet<string>(StringComparer.Ordinal);
+            for(int i=0;i<allowed.Count;i++){
+                if(p<0||p>end-46||U32(bytes,p)!=0x02014b50)throw new InvalidDataException("ZIP directory entry");
+                int nameSize=U16(bytes,p+28),extraSize=U16(bytes,p+30),commentSize=U16(bytes,p+32);
+                long next=(long)p+46+nameSize+extraSize+commentSize;
+                if(nameSize<=0||nameSize>200||next>end||U16(bytes,p+34)!=0)
+                    throw new InvalidDataException("ZIP entry bounds");
+                uint attr=U32(bytes,p+38),local=U32(bytes,p+42);
+                uint unixType=(attr>>16)&0xF000;
+                if((unixType!=0&&unixType!=0x8000)||(attr&0x410)!=0)
+                    throw new InvalidDataException("Special ZIP entry");
+                if(local>=offset||local>int.MaxValue||U32(bytes,(int)local)!=0x04034b50||
+                    U32(bytes,p+20)==uint.MaxValue||U32(bytes,p+24)==uint.MaxValue)
+                    throw new InvalidDataException("Noncanonical ZIP entry offset or size");
+                for(int j=0;j<nameSize;j++)if(bytes[p+46+j]>127)throw new InvalidDataException("Non-ASCII ZIP path");
+                string name=Encoding.ASCII.GetString(bytes,p+46,nameSize);
+                if(!allowed.Contains(name)||!seen.Add(name))throw new InvalidDataException("Unexpected or duplicate ZIP entry");
+                p=(int)next;
+            }
+            if(p!=end||seen.Count!=allowed.Count)throw new InvalidDataException("Incomplete ZIP directory");
+        }
         static byte[] ReadEntry(ZipArchiveEntry entry,int limit)
         {
             if(entry.Length<=0||entry.Length>limit)throw new InvalidDataException("ZIP entry size");
@@ -116,6 +160,7 @@ namespace WFAS.Update
             if(Sha256(snapshot)!=expected.ArchiveHash)throw new InvalidDataException("ZIP SHA256");
             var data=new Dictionary<string,byte[]>(StringComparer.Ordinal);
             var allowed=new HashSet<string>(layout.Files.Concat(new[]{PackageLayout.ManifestPath}),StringComparer.Ordinal);
+            ValidateDirectory(snapshot,allowed);
             using(var stream=new MemoryStream(snapshot,false))
             using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
                 if(zip.Entries.Count!=allowed.Count)throw new InvalidDataException("ZIP file count");
@@ -125,9 +170,6 @@ namespace WFAS.Update
                     // The producer uses canonical slash-separated file entries,
                     // never directory placeholders or alternate path spellings.
                     if(!allowed.Contains(p)||data.ContainsKey(p))throw new InvalidDataException("Unexpected or duplicate ZIP entry");
-                    int unixType=(entry.ExternalAttributes>>16)&0xF000;
-                    if((unixType!=0&&unixType!=0x8000)||(entry.ExternalAttributes&0x410)!=0)
-                        throw new InvalidDataException("Special ZIP entry");
                     total=checked(total+entry.Length);
                     if(total>MaxExpandedBytes)throw new InvalidDataException("ZIP expanded size");
                     data.Add(p,ReadEntry(entry,p==PackageLayout.ManifestPath?MaxManifestBytes:MaxEntryBytes));
