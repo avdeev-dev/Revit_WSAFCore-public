@@ -68,3 +68,8 @@ The Developer Center migration removes the legacy MetadataWorker package policy 
 - Next-version integration passed 8/8 Tools/PBCord cases; external PEReader receipt preflight passed 8/8.
 
 Remaining acceptance is limited to a separate clean Windows 10/11 workstation, manual installation and update/rollback inside Revit, and assembly of the single candidate distribution bundle. No Stable release has been created.
+
+
+## Unified distribution bundle — 2026-12-04
+
+Developer Center 0.6.5 Portable/Source and all 12 current product ZIPs were assembled into one candidate artifact with package reports, manifest and checksums. [Download artifact 15852357553](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553). SHA256: `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`. The producing workflow passed 21/21 jobs; external PEReader receipt preflight passed 8/8. Manual Windows 10/11 workstation and live Revit acceptance remain pending; Stable is not published.

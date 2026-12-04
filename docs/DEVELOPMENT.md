@@ -31,3 +31,8 @@
 - Developer Center собран через `BUILD_DEVELOPER_CENTER.bat --compile-only`; Portable и Source ZIP проверены на отсутствие MetadataWorker; Portable smoke прошёл с ограниченным системным PATH.
 
 Подробные run ID и остаточные gates ведутся в `PUBLIC_PREFLIGHT.md`. Эти результаты подтверждают сборку, упаковку и host-side интеграцию, но не заменяют установку и ручную проверку в Revit. Stable, теги и employee distribution не публиковать без отдельного подтверждения владельца.
+
+
+## Distribution bundle completion — 2026-12-04
+
+The unified candidate distribution workflow completed 21/21 jobs successfully. The bundle includes Developer Center 0.6.5 Portable/Source, all 12 current product/year ZIPs, validation/build reports, manifest and SHA256 sums. Artifact: [15852357553](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553). SHA256: `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`. External PEReader receipt matrix passed 8/8. Remaining acceptance is on a separate clean Windows 10/11 workstation and in live Revit; Stable must remain unchanged until owner approval.

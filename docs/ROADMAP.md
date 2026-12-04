@@ -21,7 +21,7 @@
 - [x] Создать независимые public candidate repositories и отдельные candidate branches.
 - [x] Собрать и проверить пакеты WFAS_Tools 4.5.13, PBCord 0.7.2 и WFAS_Calculations 0.6.6 для Revit 2024–2027.
 - [x] Проверить внутренние и внешние SHA256 и отсутствие MetadataWorker во всех 12 пакетах.
-- [ ] Собрать единый candidate distribution bundle: Developer Center Portable + 12 продуктовых ZIP + manifest/checksums.
+- [x] Собрать единый candidate distribution bundle: Developer Center Portable + 12 продуктовых ZIP + manifest/checksums (artifact `15852357553`, SHA256 `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`).
 - [ ] Проверить комплект на чистой Windows и подтвердить установку нужных продуктов.
 - [ ] Получить отдельное разрешение владельца на Stable, tags и GitHub Releases.
 

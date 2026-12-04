@@ -48,3 +48,8 @@ Separate evidence into source review, compilation, automated tests, package vali
 ## Последнее подтверждённое состояние — 2026-12-04
 
 Core candidate source перед этим обновлением документации: `259d2e3edfffc8e5c27e293f8c6a0711e9e6e579`. Developer Center 0.6.5 собран через локальный batch build; Standalone/Portable и Source ZIP прошли автоматические проверки. Текущие продуктовые версии прошли 12/12 полных package-check, интеграция Tools/PBCord — 8/8, внешний PEReader receipt — 8/8. Актуальные ссылки на run ID, артефакт и незакрытые ручные gates находятся в `PUBLIC_PREFLIGHT.md`.
+
+
+## Unified candidate distribution artifact
+
+The current distribution candidate is assembled as one checksummed bundle: [artifact 15852357553](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553), SHA256 `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`. It contains Developer Center 0.6.5 Portable/Source, WFAS_Tools 4.5.13, PBCord 0.7.2 and WFAS_Calculations 0.6.6 for Revit 2024–2027, package reports and checksums. The candidate is not a Stable release.

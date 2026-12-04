@@ -44,4 +44,13 @@ Stable branches, tags, GitHub Releases and employee distribution remain unchange
 - Next-version Tools/PBCord package integration: run `47352691022`, 8/8 successful.
 - External PEReader and WFAS-SIMPLE-1 receipt matrix: [run 47353792281](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47353792281), 8/8 successful.
 
-Remaining gates are physical clean-Windows 10/11 workstation acceptance, manual Revit installation/runtime/rollback acceptance, and the unified candidate distribution bundle. Stable is not published.
+Unified candidate distribution bundle is complete: [artifact 15852357553](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553), SHA256 `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`. Remaining gates are physical clean-Windows 10/11 workstation acceptance and manual Revit installation/runtime/rollback acceptance. Stable is not published.
+
+
+## Unified candidate bundle — 2026-12-04
+
+- [x] Distribution workflow passed all 21 jobs: 12 current package builds/Developer Center checks, 8 Tools/PBCord integration cases and the bundle assembly/upload job.
+- [x] External PEReader / WFAS-SIMPLE-1 receipt preflight passed 8/8 in run `47355348806`.
+- [x] Unified archive uploaded as artifact [15852357553](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553); SHA256 `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`.
+
+Only physical Windows 10/11 workstation acceptance and live Revit installation/update/rollback acceptance remain before any Stable release decision.

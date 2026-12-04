@@ -45,3 +45,10 @@ Developer Center 0.6.5 standalone/Portable packaging succeeded (Actions run `473
 Developer Center 0.6.5 was built using the repository's own `BUILD_DEVELOPER_CENTER.bat --compile-only` path. Standalone EXE, Portable ZIP, Source ZIP, archive SHA256, absence of MetadataWorker and clean-PATH runtime smoke all passed in Actions run `47353792233` (artifact `15851152345`). Developer Center accepted all 12 current product/year packages in run `47352691022`; the 8 next-version Tools/PBCord integration cases also passed in that run. External PEReader/WFAS-SIMPLE-1 receipt verification passed 8/8 in run `47353792281`.
 
 The remaining candidate work is to assemble Developer Center Portable plus the 12 product ZIPs into one checksummed distribution bundle, perform a separate Windows 10/11 workstation installation and complete manual Revit runtime/rollback acceptance. Stable branches, tags and GitHub Releases remain untouched.
+
+
+## Unified candidate bundle — 2026-12-04
+
+The complete candidate distribution bundle was assembled and uploaded: [WFAS-Public-Distribution-Candidate-2026-12-04](https://github.com/avdeev-dev/Revit_WSAFCore-public/actions/runs/47355348736/artifacts/15852357553). It contains Developer Center 0.6.5 Portable and Source, all 12 current product/year ZIPs, per-package build/validation reports, a manifest and `SHA256SUMS.txt`. Bundle SHA256: `D20C1C6A274503DE2D9D48E3BC1A566C32943F58AA769F984301157BB9D31112`.
+
+The producing workflow completed 21/21 jobs successfully; external PEReader receipt preflight completed 8/8. This is a candidate distribution artifact only. A separate clean Windows 10/11 workstation test and live Revit installation/update/rollback acceptance remain open. Stable branches, tags and GitHub Releases remain untouched.
