@@ -238,6 +238,11 @@ partial class Center {
      CopyNativeLicenses(mg,Path.Combine(licenses,"MinGit"));CopyNativeLicenses(ghTemp,Path.Combine(licenses,"GitHubCLI"));
      File.WriteAllLines(Path.Combine(licenses,"UPSTREAM.txt"),new[]{"MinGit 2.56.1.windows.1: https://github.com/git-for-windows/git/releases/tag/v2.56.1.windows.1","GitHub CLI 2.106.0: https://github.com/cli/cli/releases/tag/v2.106.0","Sources: https://github.com/git-for-windows/git and https://github.com/cli/cli"},Encoding.UTF8);
      foreach(string file in new[]{"WFAS_Developer_Center.exe","VERSION.txt","README_0.1.0.txt"})CopyFileTo(Path.Combine(source,file),Path.Combine(stage,file));
+     string approvalSource=Path.Combine(source,"runtime","MetadataApproval","MetadataApproval.exe");
+     Need(File.Exists(approvalSource),"MetadataApproval helper missing from build");
+     string approvalTarget=Path.Combine(stage,"runtime","MetadataApproval","MetadataApproval.exe");
+     Directory.CreateDirectory(Path.GetDirectoryName(approvalTarget));
+     CopyFileTo(approvalSource,approvalTarget);
      phase="runtime test";
      using(var proc=Process.Start(new ProcessStartInfo(Path.Combine(stage,"WFAS_Developer_Center.exe"),"--runtime-test"){WorkingDirectory=stage,UseShellExecute=false,CreateNoWindow=true})){
        Need(proc.WaitForExit(60000),"Runtime test timed out");Need(proc.ExitCode==0,"Bundled MinGit/GH CLI runtime test failed");
