@@ -15,7 +15,8 @@ jobs:
         product:
           - name: WFAS_Tools
             repo: avdeev-dev/Revit_WSAFTools-public
-            sha: 094efbcf45870f2dde6e2b5a90ca48b0ca356827
+            baselineSha: 4debf21c7bff3cc6e366b3aad2d400fb176d10a1
+            candidateSha: 27e5dc51fcd705971598ab2cc83e685befcfb08f
             core: src/Core/VKiPT.Utilities.Core.csproj
             loader: src/Loader/VKiPT.Utilities.csproj
             coreDll: VKiPT.Utilities.Core.dll
@@ -23,7 +24,8 @@ jobs:
             next: '4.5.13'
           - name: PBCord
             repo: avdeev-dev/Revit_PBCord-public
-            sha: f382fab859c91bd0e01a4cbc4b0fa7f4a58c4aa2
+            baselineSha: bbca4aba0ad2ae06769eded0a2ec4435bc6d0282
+            candidateSha: c75c89cf348602a9d838d57b450ebea7da6fbf3f
             core: PBCord.csproj
             loader: src/Loader/PBCord.Loader.csproj
             coreDll: PBCord.dll
@@ -36,8 +38,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: ${{ matrix.product.repo }}
-          ref: ${{ matrix.product.sha }}
-          path: product-input
+          ref: ${{ matrix.product.baselineSha }}
+          path: product-baseline
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ${{ matrix.product.repo }}
+          ref: ${{ matrix.product.candidateSha }}
+          path: product-candidate
           persist-credentials: false
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -50,11 +58,11 @@ jobs:
           $year = '${{ matrix.year }}'
           $out = Join-Path $PWD 'simple-fixtures'
           New-Item -ItemType Directory -Path $out | Out-Null
-          dotnet build "product-input/${{ matrix.product.core }}" -c Release "-p:RevitVersion=$year" -p:DeployToRevit=false -o "$out/old"
+          dotnet build "product-baseline/${{ matrix.product.core }}" -c Release "-p:RevitVersion=$year" -p:DeployToRevit=false -o "$out/old"
           if ($LASTEXITCODE -ne 0) { throw 'Baseline build failed' }
-          dotnet build "product-input/${{ matrix.product.loader }}" -c Release "-p:RevitVersion=$year" -p:DeployToRevit=false -o "$out/loader"
+          dotnet build "product-candidate/${{ matrix.product.loader }}" -c Release "-p:RevitVersion=$year" -p:DeployToRevit=false -o "$out/loader"
           if ($LASTEXITCODE -ne 0) { throw 'Loader build failed' }
-          dotnet build "product-input/${{ matrix.product.core }}" -c Release "-p:RevitVersion=$year" -p:DeployToRevit=false "-p:PluginVersion=${{ matrix.product.next }}" -o "$out/new"
+          dotnet build "product-candidate/${{ matrix.product.core }}" -c Release "-p:RevitVersion=$year" -p:DeployToRevit=false "-p:PluginVersion=${{ matrix.product.next }}" -o "$out/new"
           if ($LASTEXITCODE -ne 0) { throw 'Newer fixture failed' }
           $old = "$out/old/${{ matrix.product.coreDll }}"
           dotnet run --project tools/LiteHashFixture/LiteHashFixture.csproj -c Release -- $old "$out/raw.dll"
