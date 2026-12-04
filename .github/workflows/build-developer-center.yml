@@ -1,5 +1,12 @@
 name: Build WFAS Developer Center (standalone EXE)
 on:
+  push:
+    branches: ['dev/hot-update-simple-candidate']
+    paths:
+      - '.github/workflows/build-developer-center.yml'
+      - 'tools/DeveloperCenter/**'
+      - 'tools/MetadataApproval/**'
+      - 'platform/optional/Metadata/**'
   workflow_dispatch:
 permissions:
   contents: read
