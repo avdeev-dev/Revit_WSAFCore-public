@@ -21,3 +21,13 @@ The root must exist, with restricted write ACLs and read access for employees. T
 ## Integration checkpoint
 
 Shared production source pin dbb69812ce3eddf9030c56841343245510717673; policy CI 47543587091 passed 4/4. Product candidate branches dev/update-2.1, Bootstrap 2.1.0, separate Update21 store. Tools 4.5.18 / a90f3d97e19857e370a2421299a89573ed43b625 / 47549340606, PBCord 0.7.5 / a738fea155a06f89abf40385f898e814f547f595 / 47548993185, Calculations 0.6.8 / 14fe90597cd43397b9e599b823b194209090e025 / 47549045452. All 12 product CI jobs passed after correction of Tools PowerShell syntax. Tools task pane deferred WPF factory and legacy fallback removal require live Revit acceptance; duplicate coordination ribbon retired, legacy classes kept. New combined kit workflow audits exact CI artifacts and provides isolated local test roots (Alpha-only relabel of synthetic port fixtures, never release assets). New publisher/catalog tests added, latest CI 47549567775 still running at this checkpoint. Actual GitHub catalog publication workflow and real releases remain deferred. No production publication or changes to prior candidate lines.
+
+## Combined kits and catalog preparation
+
+All four ecosystem audits succeeded in CI 47549735656. Artifact IDs: 2024 15945820081, 2025 15945830178, 2026 15943944762, 2027 15945420744. Local publisher and catalog client tests 47549567775 passed 4/4. Revit acceptance still required. Use Alpha and isolated TEST_ONLY roots, not production shares.
+
+Optional administrator command (after explicit Revit acceptance AND publication of the exact approved release):
+
+`python tools/update2/publish_catalog.py --lock tools/Update21Acceptance/products.json --product WFAS_Tools --channel Alpha --approval REVIT_ACCEPTED --output catalog-review`
+
+This verifies the pinned successful build, published release and tag, every asset digest, inner ZIP manifests and target descriptors, then rechecks release identity and writes four review-only pointers. It makes no remote mutation. Publishing requires a separate reviewed commit of these exact files to the product's wfas-update-catalog branch, preserving the other channel and rejecting downgrades/altered same-version pointers. The branch and live release are intentionally not created before acceptance. GitHub install remains REST-dependent; Folder mode is independent. The script is limited to this generation and the reviewed lock; do not use synthetic local test packages. Mocked CI tests do not exercise actual publication.

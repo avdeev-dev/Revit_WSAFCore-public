@@ -35,6 +35,8 @@ jobs:
       - name: Build and run host-independent policy
         shell: pwsh
         run: |
+          python tools/update2/test_catalog_publisher.py
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog publisher tests failed' }
           python tools/update2/test_folder_publisher.py
           if ($LASTEXITCODE -ne 0) { throw 'Folder publisher tests failed' }
           python tools/update2/test_producer.py producer-fixture
