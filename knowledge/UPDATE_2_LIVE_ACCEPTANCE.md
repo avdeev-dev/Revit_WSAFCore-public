@@ -25,3 +25,12 @@ Owner reported GitHub REST API core quota exhausted (60/60, 0 remaining). The so
 | Calculations | v0.6.7-alpha | [47541596607](https://github.com/avdeev-dev/Revit_WSAFCalculations-public/actions/runs/47541596607) |
 
 Publication jobs started; successful publication must be confirmed from completed CI and public release evidence. No movement of main/Alpha/Stable branches. Continue live test one product at a time; close the updater and modeless tool windows for safe idle, reopen updater to verify exact version, preserve current Revit session. Follow-up fixes (Tasks docking, unified updater, Tools coordination removal and local/network source) are separate, see UPDATE_2_FOLLOWUP.md. Bootstrap migration deferred until hot-test evidence collected.
+
+## First live Tools activation — 2026-12-05
+
+All three first test prereleases published successfully; final CI logs explicitly report published acceptance prereleases with matching checked assets:
+- Tools: https://github.com/avdeev-dev/Revit_WSAFTools-public/releases/tag/v4.5.17-alpha
+- PBCord: https://github.com/avdeev-dev/Revit_PBCord-public/releases/tag/v0.7.4-alpha
+- Calculations: https://github.com/avdeev-dev/Revit_WSAFCalculations-public/releases/tag/v0.6.7-alpha
+
+Owner reports Tools 10/10 first live hot-update checklist passed: closed Tasks/other windows, selected Alpha, successful check and offered 4.5.17, installed, closed updater, reopened, installed version 4.5.17 without Revit restart, several tools work. This is owner-reported practical evidence of GitHub transport and first core hot activation, not full product regression or rollback acceptance. Revit year/build not explicitly confirmed. PBCord and Calculations first live updates still pending. Keep second releases withheld until first updates complete. Existing docking issue and UI/network-source follow-up remain open. No Stable promotion.
