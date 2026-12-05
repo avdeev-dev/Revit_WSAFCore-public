@@ -102,6 +102,20 @@ static class GitHubTests
         var alpha=new Handler();alpha.Reply=u=>Text("["+Row("v2.0.11",false,"")+"]");
         using(var client=new GitHubReleaseClient("WFAS_Tools",2024,Channel.Alpha,alpha))
             Check(await client.CheckAsync(Identity(1,Channel.Alpha),CancellationToken.None)==null,"alpha excludes stable");
+        var throttled=new Handler();
+        throttled.Reply=u=>{
+            var response=new HttpResponseMessage(HttpStatusCode.Forbidden);
+            response.Headers.Add("X-RateLimit-Remaining","0");
+            response.Headers.Add("X-RateLimit-Reset",DateTimeOffset.UtcNow.AddMinutes(2).ToUnixTimeSeconds().ToString());
+            return response;
+        };
+        using(var client=new GitHubReleaseClient("WFAS_Tools",2024,Channel.Stable,throttled))
+            await Reject(()=>client.CheckAsync(active,CancellationToken.None),"quota exhaustion detected");
+        using(var client=new GitHubReleaseClient("PBCord",2024,Channel.Stable,throttled)){
+            var other=new ReleaseIdentity("PBCord",2024,active.Version,Channel.Stable,active.ArchiveHash,active.LoaderHash,active.CoreHash,active.DependencyHash,active.BootstrapHash,2);
+            await Reject(()=>client.CheckAsync(other,CancellationToken.None),"quota cooldown shared across clients");
+        }
+        Check(throttled.Requests.Count==1,"cooldown prevents repeated API call");
         Console.WriteLine("PASS "+count+" GitHub transport/descriptor assertions; mocked HTTPS, no published release or Revit.");
     }
 }

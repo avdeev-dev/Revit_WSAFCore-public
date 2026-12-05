@@ -10,7 +10,7 @@ static class FolderTests
     static void Check(bool ok,string label){if(!ok)throw new Exception(label);count++;Console.WriteLine("PASS "+label);}
     static async Task Reject(Func<Task> action,string label)
     {
-        try{await action();}catch(IOException){Check(true,label);return;}
+        try{await action();}catch(InvalidDataException){Check(true,label);return;}catch(IOException){Check(true,label);return;}
         catch(ArgumentException){Check(true,label);return;}catch(UnauthorizedAccessException){Check(true,label);return;}
         catch(OperationCanceledException){Check(true,label);return;}
         throw new Exception(label);
