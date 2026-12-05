@@ -1,7 +1,7 @@
 name: WFAS Update 2.0 policy
 on:
   push:
-    branches: ['dev/update-2.0']
+    branches: ['dev/update-2.1']
     paths: ['platform/src/WFAS.Update/**', 'platform/src/WFAS.Update.Metadata/**', 'platform/tests/Update2MetadataFixture/**', 'platform/optional/Metadata/HotContractPeGate.cs', 'platform/src/WFAS.HotUpdate/HotContractPolicy.cs', 'platform/tests/Update2Smoke/**', 'tools/update2/**', '.github/workflows/update-2-policy.yml']
   workflow_dispatch:
 permissions:
