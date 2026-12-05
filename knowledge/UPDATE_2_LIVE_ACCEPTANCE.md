@@ -13,3 +13,15 @@ First live Alpha candidates on isolated dev/update-2.0-live-alpha-1 branches:
 | Calculations | 0.6.7 | 6c2d7383ca0359385529dd63443115ec6573c4bd | 47540004196 |
 
 Build only new Core at actual versioned source; preserve exact installed seed Bootstrap, Loader and manifest bytes, verify original CI provenance, archive/descriptor, metadata and rollback compatibility. CI pending at this checkpoint. No release published or Alpha/Stable/main branch moved. Publish the first test prereleases only after package validation and transport preflight; do not expose both successive updates simultaneously (latest release selection would skip first). Stable remains untouched.
+
+## First live Alpha publication attempt
+
+Owner reported GitHub REST API core quota exhausted (60/60, 0 remaining). The source of HTTP 403 is established. No IP or workstation credentials retained. The candidate CI runs listed above subsequently completed 12/12 successfully, with artifacts for all four years. First prereleases only, owner-approved for live testing; not production-accepted. Separate pinned single-use publication branches `dev/update-2.0-live-alpha-publish-1` check candidate CI identity, artifact IDs, descriptor, internal ZIP digests, exact asset list and lightweight tag commit. Upload draft first, verify GitHub SHA256 and then publish prerelease, never Stable. Do not retry blindly on failure: inspect existing draft/tag and logs. Second versions are withheld until first live activation verified.
+
+| Product | First tag | Publication job |
+|---|---|---|
+| Tools | v4.5.17-alpha | [47541575402](https://github.com/avdeev-dev/Revit_WSAFTools-public/actions/runs/47541575402) |
+| PBCord | v0.7.4-alpha | [47541586888](https://github.com/avdeev-dev/Revit_PBCord-public/actions/runs/47541586888) |
+| Calculations | v0.6.7-alpha | [47541596607](https://github.com/avdeev-dev/Revit_WSAFCalculations-public/actions/runs/47541596607) |
+
+Publication jobs started; successful publication must be confirmed from completed CI and public release evidence. No movement of main/Alpha/Stable branches. Continue live test one product at a time; close the updater and modeless tool windows for safe idle, reopen updater to verify exact version, preserve current Revit session. Follow-up fixes (Tasks docking, unified updater, Tools coordination removal and local/network source) are separate, see UPDATE_2_FOLLOWUP.md. Bootstrap migration deferred until hot-test evidence collected.
