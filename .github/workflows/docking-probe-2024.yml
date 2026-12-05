@@ -1,0 +1,46 @@
+name: Revit 2024 native docking probe
+on:
+  push:
+    branches: ['dev/docking-probe-2024']
+    paths:
+      - 'tools/DockingProbe/**'
+      - '.github/workflows/docking-probe-2024.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '8.0.x'
+      - name: Compile independent probe and verify manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          dotnet build tools/DockingProbe/WFAS.DockingProbe.csproj -c Release
+          if($LASTEXITCODE -ne 0){throw 'Probe build failed'}
+          $out='probe-output'
+          New-Item -ItemType Directory -Path "$out/WFAS_DockingProbe" -Force | Out-Null
+          Copy-Item tools/DockingProbe/bin/Release/net48/WFAS.DockingProbe.dll "$out/WFAS_DockingProbe/"
+          Copy-Item tools/DockingProbe/WFAS_DockingProbe.addin,tools/DockingProbe/README.txt "$out/"
+          $dll=Resolve-Path "$out/WFAS_DockingProbe/WFAS.DockingProbe.dll"
+          $a=[Reflection.AssemblyName]::GetAssemblyName($dll.Path)
+          if($a.Name -cne 'WFAS.DockingProbe' -or $a.Version.ToString() -ne '0.1.0.0'){throw 'Probe assembly identity'}
+          [xml]$m=Get-Content "$out/WFAS_DockingProbe.addin" -Raw
+          if($m.RevitAddIns.AddIn.FullClassName -cne 'WFAS.DockingProbe.ProbeApp' -or $m.RevitAddIns.AddIn.Assembly -cne 'WFAS_DockingProbe\WFAS.DockingProbe.dll'){throw 'Manifest mismatch'}
+          Get-ChildItem $out -Recurse -File | Sort-Object FullName | ForEach-Object {
+            $rel=$_.FullName.Substring((Resolve-Path $out).Path.Length+1)
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $rel"
+          } | Set-Content "$out/SHA256SUMS.txt" -Encoding ascii
+          Write-Host 'PASS independent Revit 2024 probe compiled and manifest checked; no native Revit test'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS-DockingProbe-Revit2024-TEST-ONLY
+          path: probe-output/
+          if-no-files-found: error
+          retention-days: 30
