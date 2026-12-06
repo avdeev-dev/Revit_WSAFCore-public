@@ -1,0 +1,39 @@
+name: WFAS Docking Test 0.1.0 (Revit 2024)
+on:
+  push:
+    branches: ['dev/docking-test-0.1.0']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and verify independent add-in
+        shell: pwsh
+        run: |
+          dotnet build tools/DockingTest/WFAS.DockingTest.csproj -c Release --no-incremental -o docking-build
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          New-Item -ItemType Directory -Path docking-output | Out-Null
+          Copy-Item docking-build/WFAS.DockingTest.dll,tools/DockingTest/WFAS.DockingTest.addin,tools/DockingTest/README.md docking-output
+          $dll = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path docking-output/WFAS.DockingTest.dll).Path)
+          if ($dll.Name -cne 'WFAS.DockingTest' -or $dll.Version.ToString() -ne '0.1.0.0') { throw 'Invalid assembly identity' }
+          [xml]$manifest = Get-Content docking-output/WFAS.DockingTest.addin -Raw
+          if ($manifest.RevitAddIns.AddIn.Assembly -cne 'WFAS.DockingTest.dll' -or $manifest.RevitAddIns.AddIn.FullClassName -cne 'WFAS.DockingTest.App') { throw 'Manifest mismatch' }
+          $items = @(Get-ChildItem docking-output -File)
+          if ($items.Count -ne 3) { throw 'Unexpected package contents' }
+          $items | Sort-Object Name | ForEach-Object { "$( (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() )  $($_.Name)" } | Set-Content docking-output/SHA256SUMS.txt -Encoding ascii
+          "Source: $env:GITHUB_SHA; Revit 2024; net48; compile and package checks only; no live Revit test." | Set-Content docking-output/BUILD.txt -Encoding ascii
+          Write-Host 'PASS assembly identity, manifest and package allowlist; SHA256 generated.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS_DockingTest_0.1.0_Revit2024
+          path: docking-output/
+          if-no-files-found: error
+          retention-days: 30
