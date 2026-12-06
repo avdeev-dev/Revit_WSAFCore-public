@@ -48,7 +48,7 @@ namespace WFAS.CommandStrip
             var clock=Stopwatch.StartNew();
             var output=new StringBuilder(65536);
             var main=ui.MainWindowHandle;
-            output.AppendLine("=== WFAS UI inspection 0.3.0 "+DateTime.Now.ToString("O")+" ===");
+            output.AppendLine("=== WFAS UI inspection 0.3.1 "+DateTime.Now.ToString("O")+" ===");
             output.AppendLine("Revit="+ui.Application.VersionNumber+" build="+ui.Application.VersionBuild+" theme="+UIThemeManager.CurrentTheme);
             output.AppendLine("Main "+H(main)+" rect="+Bounds(main)+" DPI="+Native.GetDpiForWindow(main));
             using(var drawing=ui.DrawingAreaExtents)
@@ -168,7 +168,7 @@ namespace WFAS.CommandStrip
             }
             output.AppendLine($"END visualNodes={count} roots={roots.Count} remaining={queue.Count} elapsedMs={clock.ElapsedMilliseconds}; bounded scan");
             Directory.CreateDirectory(Local.Folder);
-            var path=Path.Combine(Local.Folder,"ui-layout-0.3.0.log");
+            var path=Path.Combine(Local.Folder,"ui-layout-0.3.1.log");
             if(File.Exists(path)&&new FileInfo(path).Length>4*1024*1024)File.Delete(path);
             File.AppendAllText(path,output.ToString(),Encoding.UTF8);
             return path;

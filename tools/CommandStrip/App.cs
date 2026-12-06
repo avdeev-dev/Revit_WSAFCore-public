@@ -20,7 +20,7 @@ namespace WFAS.CommandStrip
             try
             {
                 Directory.CreateDirectory(Folder);
-                var path = Path.Combine(Folder,"command-strip-0.3.0.log");
+                var path = Path.Combine(Folder,"command-strip-0.3.1.log");
                 if (File.Exists(path) && new FileInfo(path).Length > 1024 * 1024)
                     File.Delete(path);
                 File.AppendAllText(path, DateTime.Now.ToString("O") + " | " + text + Environment.NewLine);
@@ -75,7 +75,7 @@ namespace WFAS.CommandStrip
                 panel.AddItem(new PushButtonData("WFASCommandStripInspect","Диагностика\nUI",typeof(App).Assembly.Location,typeof(InspectUi).FullName));
                 panel.AddItem(new PushButtonData("WFASCommandStripEmbedded","Встроенная\nлента (тест)",typeof(App).Assembly.Location,typeof(ToggleEmbedded).FullName));
                 app.Idling += Idle;
-                Local.Log("START 0.3.0 Revit=" + app.ControlledApplication.VersionNumber + " " + app.ControlledApplication.VersionBuild);
+                Local.Log("START 0.3.1 Revit=" + app.ControlledApplication.VersionNumber + " " + app.ControlledApplication.VersionBuild);
                 return Result.Succeeded;
             }
             catch (Exception ex) { Local.Log("Startup: "+ex); return Result.Failed; }

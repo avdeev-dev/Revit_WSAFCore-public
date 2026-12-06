@@ -67,7 +67,7 @@ namespace WFAS.CommandStrip
             var background=children.SingleOrDefault(x=>x is Border&&Grid.GetRow(x)==0&&Grid.GetRowSpan(x)==2);
             var document=children.SingleOrDefault(x=>x is Border&&Grid.GetRow(x)==1&&Grid.GetRowSpan(x)==1);
             if(header==null||background==null||document==null||children.Any(x=>Grid.GetColumn(x)!=0||Grid.GetColumnSpan(x)!=1)
-                || !HasValidHost(document))
+                || FindValidHost(document)==null)
                 throw new InvalidOperationException("Контейнер документа или действительный MFC HWND не найден.");
             var session=new EmbeddedStrip(grid,pane,header,background,document,ui.MainWindowHandle,UIThemeManager.CurrentTheme==UITheme.Dark);
             try
@@ -114,10 +114,10 @@ namespace WFAS.CommandStrip
                 for(int i=0;i<count;i++)queue.Enqueue(VisualTreeHelper.GetChild(node,i));
             }
         }
-        private static bool HasValidHost(DependencyObject root)
+        private static HwndHost FindValidHost(DependencyObject root)
         {
             var hosts=Walk(root).OfType<HwndHost>().Where(x=>x.GetType().FullName==HostType&&x.IsVisible).ToArray();
-            return hosts.Length==1&&hosts[0].Handle!=IntPtr.Zero&&Native.IsWindow(hosts[0].Handle);
+            return hosts.Length==1&&hosts[0].Handle!=IntPtr.Zero&&Native.IsWindow(hosts[0].Handle)?hosts[0]:null;
         }
         private bool IsIntact()
         {
@@ -137,27 +137,28 @@ namespace WFAS.CommandStrip
             {Local.Log("EMBED detach requested: no document or layout changed");return false;}
             view.Pulse();
             if(settle.ElapsedMilliseconds<800)return true;
-            if(!HasValidHost(document)||!view.IsLoaded||!view.IsVisible||view.ActualHeight<view.StripHeight-1)
+            var host=FindValidHost(document);
+            if(host==null||!view.IsLoaded||!view.IsVisible||view.ActualHeight<view.StripHeight-1)
             {Local.Log("EMBED validation failed: host or strip size");return false;}
-            var uidoc=ui.ActiveUIDocument;
-            var views=uidoc.GetOpenUIViews();
-            try
-            {
-                var active=views.Where(x=>x.ViewId==uidoc.ActiveView?.Id).ToArray();
-                if(active.Length!=1){Local.Log("EMBED validation failed: active view ambiguous");return false;}
-                using(var r=active[0].GetWindowRectangle())
-                {
-                    var a=view.PointToScreen(new Point(0,0));
-                    var b=view.PointToScreen(new Point(view.ActualWidth,view.ActualHeight));
-                    var tabs=header.PointToScreen(new Point(0,header.ActualHeight));
-                    string geometry=$"strip={a.X:0},{a.Y:0},{b.X:0},{b.Y:0} view={r.Left},{r.Top},{r.Right},{r.Bottom} tabsBottom={tabs.Y:0}";
-                    if(geometry!=lastGeometry){Local.Log("EMBED geometry "+geometry);lastGeometry=geometry;}
-                    // Require actual model window to move below strip, not merely WPF layout.
-                    if(a.Y<tabs.Y-2||b.Y>r.Top+2||b.X<=r.Left||a.X>=r.Right)
-                    {Local.Log("EMBED validation failed: strip overlaps view or tabs");return false;}
-                }
-            }
-            finally{foreach(var v in views)v.Dispose();}
+            // Browser selection need not correspond to an open graphical view.
+            // Validate the actual visible native host, not ActiveView identity.
+            var hwnd=host.Handle;
+            Native.GetWindowThreadProcessId(hwnd,out var hostPid);
+            Native.GetWindowThreadProcessId(ui.MainWindowHandle,out var mainPid);
+            if(hostPid==0||hostPid!=mainPid||!Native.GetWindowRect(hwnd,out var native)
+                ||native.Right<=native.Left||native.Bottom<=native.Top)
+            {Local.Log("EMBED validation failed: native host rectangle unavailable");return false;}
+            var a=view.PointToScreen(new Point(0,0));
+            var b=view.PointToScreen(new Point(view.ActualWidth,view.ActualHeight));
+            var tabs=header.PointToScreen(new Point(0,header.ActualHeight));
+            var documentTop=document.PointToScreen(new Point(0,0));
+            var hostTop=host.PointToScreen(new Point(0,0));
+            string geometry=$"strip={a.X:0},{a.Y:0},{b.X:0},{b.Y:0} host=0x{hwnd.ToInt64():X} native={native.Left},{native.Top},{native.Right},{native.Bottom} tabsBottom={tabs.Y:0} documentTop={documentTop.Y:0} hostTop={hostTop.Y:0}";
+            if(geometry!=lastGeometry){Local.Log("EMBED geometry "+geometry);lastGeometry=geometry;}
+            if(!GeometryGuard.IsSeparated(a.X,a.Y,b.X,b.Y,tabs.Y,documentTop.Y,hostTop.Y,
+                native.Left,native.Top,native.Right,native.Bottom))
+            {Local.Log("EMBED validation failed: strip overlaps native host or tabs");return false;}
+
             return true;
         }
 
