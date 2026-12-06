@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>WFAS Command Strip 0.1.0</Name>
+    <Assembly>WFAS.CommandStrip.dll</Assembly>
+    <AddInId>67f7f619-1034-4724-9fbe-2e6eb4c9fa13</AddInId>
+    <FullClassName>WFAS.CommandStrip.App</FullClassName>
+    <VendorId>WFAS</VendorId>
+    <VendorDescription>Independent read-only UI prototype</VendorDescription>
+  </AddIn>
+</RevitAddIns>
