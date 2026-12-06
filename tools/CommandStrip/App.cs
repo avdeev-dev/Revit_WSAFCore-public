@@ -20,7 +20,7 @@ namespace WFAS.CommandStrip
             try
             {
                 Directory.CreateDirectory(Folder);
-                var path = Path.Combine(Folder,"command-strip-0.2.1.log");
+                var path = Path.Combine(Folder,"command-strip-0.3.0.log");
                 if (File.Exists(path) && new FileInfo(path).Length > 1024 * 1024)
                     File.Delete(path);
                 File.AppendAllText(path, DateTime.Now.ToString("O") + " | " + text + Environment.NewLine);
@@ -62,6 +62,7 @@ namespace WFAS.CommandStrip
     public sealed class App : IExternalApplication
     {
         private static StripWindow window;
+        private static EmbeddedStrip embedded;
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private long next;
         private bool failed;
@@ -72,8 +73,9 @@ namespace WFAS.CommandStrip
                 var panel = app.CreateRibbonPanel("WFAS Command Strip");
                 panel.AddItem(new PushButtonData("WFASCommandStripShow","Командная\nстрока",typeof(App).Assembly.Location,typeof(ToggleStrip).FullName));
                 panel.AddItem(new PushButtonData("WFASCommandStripInspect","Диагностика\nUI",typeof(App).Assembly.Location,typeof(InspectUi).FullName));
+                panel.AddItem(new PushButtonData("WFASCommandStripEmbedded","Встроенная\nлента (тест)",typeof(App).Assembly.Location,typeof(ToggleEmbedded).FullName));
                 app.Idling += Idle;
-                Local.Log("START 0.2.1 Revit=" + app.ControlledApplication.VersionNumber + " " + app.ControlledApplication.VersionBuild);
+                Local.Log("START 0.3.0 Revit=" + app.ControlledApplication.VersionNumber + " " + app.ControlledApplication.VersionBuild);
                 return Result.Succeeded;
             }
             catch (Exception ex) { Local.Log("Startup: "+ex); return Result.Failed; }
@@ -81,6 +83,7 @@ namespace WFAS.CommandStrip
         public Result OnShutdown(UIControlledApplication app)
         {
             app.Idling -= Idle;
+            StopEmbedded();
             try { window?.Close(); } catch (Exception ex) { Local.Log("Shutdown: "+ex); }
             window = null;
             Local.Log("END");
@@ -90,6 +93,7 @@ namespace WFAS.CommandStrip
         {
             try
             {
+                StopEmbedded();
                 if (window != null)
                 {
                     window.Close();
@@ -117,16 +121,43 @@ namespace WFAS.CommandStrip
                 return Result.Cancelled;
             }
         }
+        private static void StopEmbedded()
+        {
+            var old=embedded;embedded=null;old?.Dispose();
+        }
+        internal static Result ToggleNative(UIApplication ui)
+        {
+            if(embedded!=null){StopEmbedded();return Result.Succeeded;}
+            try
+            {
+                window?.Close();
+                embedded=EmbeddedStrip.Attach(ui);
+                return Result.Succeeded;
+            }
+            catch(Exception ex)
+            {
+                StopEmbedded();
+                Local.Log("EMBED rejected: "+ex);
+                TaskDialog.Show("WFAS Command Strip","Встраивание не выполнено. "+ex.Message+" Можно открыть обычную командную строку.");
+                return Result.Cancelled;
+            }
+        }
         private void Idle(object sender, IdlingEventArgs e)
         {
-            if (window == null || !(sender is UIApplication ui) || clock.ElapsedMilliseconds < next) return;
+            if ((window == null && embedded == null) || !(sender is UIApplication ui) || clock.ElapsedMilliseconds < next) return;
             next=clock.ElapsedMilliseconds+250;
+            if(embedded!=null)
+            {
+                try {if(!embedded.Check(ui))StopEmbedded();}
+                catch(Exception ex){Local.Log("EMBED check failed: "+ex);StopEmbedded();}
+                return;
+            }
             try { Update(ui); failed=false; }
             catch (Exception ex)
             {
                 if (!failed) Local.Log("Position: "+ex);
                 failed=true;
-                window.Suspend();
+                window?.Suspend();
             }
         }
         private static void Update(UIApplication ui)
@@ -158,6 +189,11 @@ namespace WFAS.CommandStrip
                 foreach (var view in views) view.Dispose();
             }
         }
+    }
+    [Transaction(TransactionMode.Manual)]
+    public sealed class ToggleEmbedded : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData data,ref string message,ElementSet elements)=>App.ToggleNative(data.Application);
     }
     [Transaction(TransactionMode.Manual)]
     public sealed class ToggleStrip : IExternalCommand
