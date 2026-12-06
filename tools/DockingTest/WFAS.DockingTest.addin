@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RevitAddIns>
   <AddIn Type="Application">
-    <Name>WFAS Docking Test 0.1.0</Name>
+    <Name>WFAS Docking Test 0.2.0</Name>
     <Assembly>WFAS.DockingTest.dll</Assembly>
     <AddInId>ce7a5524-a1bb-42ce-988a-7ac84e09ab6e</AddInId>
     <FullClassName>WFAS.DockingTest.App</FullClassName>
