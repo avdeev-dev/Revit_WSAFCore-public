@@ -14,7 +14,7 @@ namespace WFAS.CommandStrip
     internal sealed class StripWindow : Window
     {
         private static Brush B(string hex) => (Brush)new BrushConverter().ConvertFromString(hex);
-        private static readonly Brush Surface=B("#F8FAFC"), Ink=B("#172435"), Muted=B("#52647A"),
+        private readonly Brush Surface=B("#F8FAFC"), Ink=B("#172435"), Muted=B("#52647A"),
             BorderBrushSoft=B("#D9E1E9"), Accent=B("#1766BF"), BlueBg=B("#E6F0FC"),
             Red=B("#A92432"), RedBg=B("#FDE9EC"), Amber=B("#855000"), AmberBg=B("#FFF1D6");
         private readonly IntPtr owner;
@@ -43,9 +43,15 @@ namespace WFAS.CommandStrip
             internal bool Visible;
         }
 
-        internal StripWindow(IntPtr owner)
+        internal StripWindow(IntPtr owner, bool dark)
         {
             this.owner=owner; top=Local.LoadTop();
+            if (dark)
+            {
+                Surface=B("#303947");Ink=B("#E6EDF5");Muted=B("#B7C4D3");
+                BorderBrushSoft=B("#536173");Accent=B("#88BBFA");BlueBg=B("#29476B");
+                Red=B("#FFD2D7");RedBg=B("#733B45");Amber=B("#FFE3A5");AmberBg=B("#624D2F");
+            }
             Title="WFAS Command Strip · DEMO";
             WindowStyle=WindowStyle.None;
             ResizeMode=ResizeMode.NoResize;
@@ -101,7 +107,7 @@ namespace WFAS.CommandStrip
             visibilityScroll=Scroll(visibilityRow);
             root.Children.Add(visibilityScroll);
 
-            flyoutBody=new Border {Background=Brushes.White,BorderBrush=BorderBrushSoft,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8),Padding=new Thickness(10),MaxHeight=350,MinWidth=270,MaxWidth=390};
+            flyoutBody=new Border {Background=Surface,BorderBrush=BorderBrushSoft,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8),Padding=new Thickness(10),MaxHeight=350,MinWidth=270,MaxWidth=390};
             flyout=new Popup {AllowsTransparency=false,StaysOpen=true,Child=flyoutBody,Placement=PlacementMode.Top};
             openTimer=new DispatcherTimer(DispatcherPriority.Input){Interval=TimeSpan.FromMilliseconds(180)};
             closeTimer=new DispatcherTimer(DispatcherPriority.Input){Interval=TimeSpan.FromMilliseconds(350)};
@@ -123,7 +129,7 @@ namespace WFAS.CommandStrip
             scroll.PreviewMouseWheel+=(s,e)=>{scroll.ScrollToHorizontalOffset(scroll.HorizontalOffset-e.Delta/2.0);e.Handled=true;};
             return scroll;
         }
-        private static Button Button(string label,Brush fg,Brush bg)
+        private Button Button(string label,Brush fg,Brush bg)
         {
             var b=new Button{Content=label,Foreground=fg,Background=bg,BorderBrush=BorderBrushSoft,BorderThickness=new Thickness(1),Padding=new Thickness(8,3,8,3),Margin=new Thickness(2,2,2,2),MinHeight=27,Cursor=Cursors.Hand};
             var factory=new FrameworkElementFactory(typeof(Border));
@@ -249,7 +255,7 @@ namespace WFAS.CommandStrip
             none.Click+=(s,e)=>{foreach(var c in checks)c.IsChecked=false;};
             if(items.Count>5)
             {
-                var search=new TextBox{Margin=new Thickness(3),Padding=new Thickness(5),ToolTip="Поиск по названию"};
+                var search=new TextBox{Background=Surface,Foreground=Ink,CaretBrush=Ink,BorderBrush=BorderBrushSoft,Margin=new Thickness(3),Padding=new Thickness(5),ToolTip="Поиск по названию"};
                 search.TextChanged+=(s,e)=>{foreach(var c in checks)c.Visibility=c.Content.ToString().IndexOf(search.Text,StringComparison.CurrentCultureIgnoreCase)>=0?Visibility.Visible:Visibility.Collapsed;};
                 stack.Children.Add(search);
             }
@@ -294,7 +300,7 @@ namespace WFAS.CommandStrip
             var h=new WindowInteropHelper(this).EnsureHandle();
             uint dpi=Native.GetDpiForWindow(owner);
             if(dpi==0)dpi=96;
-            int margin=Math.Max(4,(int)Math.Round(6*dpi/96.0));
+            int margin=Math.Max(8,(int)Math.Round(12*dpi/96.0));
             int targetWidth=width-2*margin;
             int targetHeight=(int)Math.Ceiling((compact?38:70)*dpi/96.0);
             int x=l+margin,y=top?t+margin:b-targetHeight-margin;

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Diagnostics;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
@@ -17,7 +18,7 @@ namespace WFAS.CommandStrip
             try
             {
                 Directory.CreateDirectory(Folder);
-                var path = Path.Combine(Folder,"command-strip.log");
+                var path = Path.Combine(Folder,"command-strip-0.2.0.log");
                 if (File.Exists(path) && new FileInfo(path).Length > 1024 * 1024)
                     File.Delete(path);
                 File.AppendAllText(path, DateTime.Now.ToString("O") + " | " + text + Environment.NewLine);
@@ -48,8 +49,9 @@ namespace WFAS.CommandStrip
             {
                 var panel = app.CreateRibbonPanel("WFAS Command Strip");
                 panel.AddItem(new PushButtonData("WFASCommandStripShow","Командная\nстрока",typeof(App).Assembly.Location,typeof(ToggleStrip).FullName));
+                panel.AddItem(new PushButtonData("WFASCommandStripInspect","Диагностика\nUI",typeof(App).Assembly.Location,typeof(InspectUi).FullName));
                 app.Idling += Idle;
-                Local.Log("START 0.1.0 Revit=" + app.ControlledApplication.VersionNumber + " " + app.ControlledApplication.VersionBuild);
+                Local.Log("START 0.2.0 Revit=" + app.ControlledApplication.VersionNumber + " " + app.ControlledApplication.VersionBuild);
                 return Result.Succeeded;
             }
             catch (Exception ex) { Local.Log("Startup: "+ex); return Result.Failed; }
@@ -76,7 +78,7 @@ namespace WFAS.CommandStrip
                     TaskDialog.Show("WFAS Command Strip","Откройте проект для проверки интерфейса.");
                     return Result.Cancelled;
                 }
-                var w = new StripWindow(ui.MainWindowHandle);
+                var w = new StripWindow(ui.MainWindowHandle, UIThemeManager.CurrentTheme == UITheme.Dark);
                 new WindowInteropHelper(w).Owner = ui.MainWindowHandle;
                 w.Closed += (s,e) => { if (ReferenceEquals(window,w)) window=null; Local.Log("Window closed"); };
                 window=w;
@@ -110,8 +112,29 @@ namespace WFAS.CommandStrip
             if (window == null) return;
             if (ui.ActiveUIDocument == null || Native.IsIconic(ui.MainWindowHandle))
             { window.Suspend(); return; }
-            using (var rect = ui.DrawingAreaExtents)
-                window.Place(rect.Left,rect.Top,rect.Right,rect.Bottom);
+            var uidoc = ui.ActiveUIDocument;
+            var viewId = uidoc.ActiveView?.Id;
+            var views = uidoc.GetOpenUIViews();
+            try
+            {
+                var matches = views.Where(v => v.ViewId == viewId).ToArray();
+                if (matches.Length != 1) { window.Suspend(); return; }
+                using (var drawing = ui.DrawingAreaExtents)
+                using (var view = matches[0].GetWindowRectangle())
+                {
+                    if (!Native.GetWindowRect(ui.MainWindowHandle,out var main))
+                    { window.Suspend(); return; }
+                    int left = Math.Max(main.Left,Math.Max(drawing.Left,view.Left));
+                    int right = Math.Min(main.Right,Math.Min(drawing.Right,view.Right));
+                    int top = Math.Max(main.Top,Math.Max(drawing.Top,view.Top));
+                    int bottom = Math.Min(main.Bottom,Math.Min(drawing.Bottom,view.Bottom));
+                    window.Place(left,top,right,bottom);
+                }
+            }
+            finally
+            {
+                foreach (var view in views) view.Dispose();
+            }
         }
     }
     [Transaction(TransactionMode.Manual)]
