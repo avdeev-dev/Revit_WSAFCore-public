@@ -10,6 +10,8 @@ using System.Windows.Interop;
 
 namespace WFAS.CommandStrip
 {
+    internal enum StripDensity { Standard, Compact, Minimal }
+
     internal static class Local
     {
         internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WFAS_CommandStrip");
@@ -18,12 +20,32 @@ namespace WFAS.CommandStrip
             try
             {
                 Directory.CreateDirectory(Folder);
-                var path = Path.Combine(Folder,"command-strip-0.2.0.log");
+                var path = Path.Combine(Folder,"command-strip-0.2.1.log");
                 if (File.Exists(path) && new FileInfo(path).Length > 1024 * 1024)
                     File.Delete(path);
                 File.AppendAllText(path, DateTime.Now.ToString("O") + " | " + text + Environment.NewLine);
             }
             catch { }
+        }
+        internal static StripDensity LoadDensity()
+        {
+            try
+            {
+                var value=File.ReadAllText(Path.Combine(Folder,"density.txt")).Trim();
+                if(value=="Standard") return StripDensity.Standard;
+                if(value=="Minimal") return StripDensity.Minimal;
+            }
+            catch { }
+            return StripDensity.Compact;
+        }
+        internal static void SaveDensity(StripDensity density)
+        {
+            try
+            {
+                Directory.CreateDirectory(Folder);
+                File.WriteAllText(Path.Combine(Folder,"density.txt"),density.ToString());
+            }
+            catch(Exception ex) { Log("Density settings: "+ex.GetType().Name); }
         }
         internal static bool LoadTop()
         {
@@ -51,7 +73,7 @@ namespace WFAS.CommandStrip
                 panel.AddItem(new PushButtonData("WFASCommandStripShow","Командная\nстрока",typeof(App).Assembly.Location,typeof(ToggleStrip).FullName));
                 panel.AddItem(new PushButtonData("WFASCommandStripInspect","Диагностика\nUI",typeof(App).Assembly.Location,typeof(InspectUi).FullName));
                 app.Idling += Idle;
-                Local.Log("START 0.2.0 Revit=" + app.ControlledApplication.VersionNumber + " " + app.ControlledApplication.VersionBuild);
+                Local.Log("START 0.2.1 Revit=" + app.ControlledApplication.VersionNumber + " " + app.ControlledApplication.VersionBuild);
                 return Result.Succeeded;
             }
             catch (Exception ex) { Local.Log("Startup: "+ex); return Result.Failed; }

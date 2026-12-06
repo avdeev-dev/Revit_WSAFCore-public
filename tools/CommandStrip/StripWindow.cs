@@ -25,7 +25,10 @@ namespace WFAS.CommandStrip
         private Button active, pending;
         private Func<FrameworkElement> pendingBuild;
         private readonly Border flyoutBody;
-        private bool pinned, top, compact, closed;
+        private bool pinned, top, closed;
+        private StripDensity density;
+        private readonly StackPanel service;
+        private readonly Button densityButton;
         private DateTime taskDate=DateTime.Today;
         private readonly List<DemoTask> tasks;
         private readonly Dictionary<string,List<DemoItem>> groups;
@@ -45,7 +48,7 @@ namespace WFAS.CommandStrip
 
         internal StripWindow(IntPtr owner, bool dark)
         {
-            this.owner=owner; top=Local.LoadTop();
+            this.owner=owner; top=Local.LoadTop(); density=Local.LoadDensity();
             if (dark)
             {
                 Surface=B("#303947");Ink=B("#E6EDF5");Muted=B("#B7C4D3");
@@ -62,7 +65,9 @@ namespace WFAS.CommandStrip
             Foreground=Ink;
             FontFamily=new FontFamily("Segoe UI");
             FontSize=12;
-            Width=780; Height=76;
+            Width=780; Height=StripHeight;
+            UseLayoutRounding=true;
+            SnapsToDevicePixels=true;
             WindowStartupLocation=WindowStartupLocation.Manual;
 
             tasks=new List<DemoTask> {
@@ -83,7 +88,7 @@ namespace WFAS.CommandStrip
                 ["Пресеты"]=Items("Все включены","Только инженерные сети","Без аннотаций")
             };
 
-            root=new StackPanel { Margin=new Thickness(5,3,5,3) };
+            root=new StackPanel { Margin=new Thickness(5,1,5,1) };
             var chrome=new Border { BorderBrush=BorderBrushSoft,BorderThickness=new Thickness(1),Background=Surface,Child=root };
             Content=chrome;
             var topGrid=new Grid();
@@ -92,14 +97,21 @@ namespace WFAS.CommandStrip
             tasksRow=new StackPanel{Orientation=Orientation.Horizontal};
             taskScroll=Scroll(tasksRow);
             topGrid.Children.Add(taskScroll);
-            var service=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+            service=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
             Grid.SetColumn(service,1); topGrid.Children.Add(service);
             var move=Button("⇅",Muted,Surface);move.ToolTip="Переместить вверх / вниз";
             move.Click+=(s,e)=>{CloseMenu();top=!top;Local.SaveTop(top);Local.Log("Position "+(top?"top":"bottom"));};
             service.Children.Add(move);
-            var collapse=Button("−",Muted,Surface);collapse.ToolTip="Свернуть / развернуть видимость";
-            collapse.Click+=(s,e)=>{CloseMenu();compact=!compact;visibilityScroll.Visibility=compact?Visibility.Collapsed:Visibility.Visible;collapse.Content=compact?"+":"−";};
-            service.Children.Add(collapse);
+            densityButton=Button("Размер",Muted,Surface);
+            densityButton.Click+=(s,e)=>{
+                CloseMenu();
+                density=density==StripDensity.Standard?StripDensity.Compact:
+                    density==StripDensity.Compact?StripDensity.Minimal:StripDensity.Standard;
+                ApplyDensity();
+                Local.SaveDensity(density);
+                Local.Log("Density "+density);
+            };
+            service.Children.Add(densityButton);
             var exit=Button("×",Muted,Surface);exit.ToolTip="Закрыть командную строку";
             exit.Click+=(s,e)=>Close();service.Children.Add(exit);
             root.Children.Add(topGrid);
@@ -118,9 +130,37 @@ namespace WFAS.CommandStrip
             flyoutBody.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape){CloseMenu();e.Handled=true;}};
             PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape){CloseMenu();e.Handled=true;}};
             Closed+=(s,e)=>{closed=true;CloseMenu();openTimer.Stop();closeTimer.Stop();};
+            ApplyDensity();
+            Local.Log("DEMO data initialized; density="+density);
+        }
+        private int StripHeight => density==StripDensity.Standard?60:density==StripDensity.Compact?44:26;
+        private void SizeStripButton(Button b)
+        {
+            int height=density==StripDensity.Standard?26:density==StripDensity.Compact?20:22;
+            b.MinHeight=0;
+            b.Height=height;
+            b.FontSize=density==StripDensity.Standard?12:11;
+            b.Padding=new Thickness(density==StripDensity.Standard?7:5,0,density==StripDensity.Standard?7:5,0);
+            b.Margin=new Thickness(1,density==StripDensity.Standard?1:0,1,density==StripDensity.Standard?1:0);
+        }
+        private void ApplyDensity()
+        {
+            densityButton.Content=density==StripDensity.Standard?"Стандартный":
+                density==StripDensity.Compact?"Компактный":"Минимальный";
+            densityButton.ToolTip="Высота панели: "+densityButton.Content+". Нажмите для переключения режима";
+            foreach(var b in service.Children.OfType<Button>())SizeStripButton(b);
+            visibilityScroll.Visibility=density==StripDensity.Minimal?Visibility.Collapsed:Visibility.Visible;
             RenderTasks();
             RenderVisibility();
-            Local.Log("DEMO data initialized");
+            lastPlacement="";
+        }
+        private void AddStripLabel(StackPanel row,string title,Brush color,bool bold)
+        {
+            var label=Label(title,color,bold);
+            label.FontSize=density==StripDensity.Standard?12:11;
+            label.Margin=new Thickness(3,0,3,0);
+            label.TextWrapping=TextWrapping.NoWrap;
+            row.Children.Add(label);
         }
         private static List<DemoItem> Items(params string[] labels)=>labels.Select((n,i)=>new DemoItem{Name=n,Visible=i%4!=3}).ToList();
         private static ScrollViewer Scroll(StackPanel child)
@@ -152,6 +192,7 @@ namespace WFAS.CommandStrip
         private void AddMenu(StackPanel row,string title,Brush fg,Brush bg,Func<FrameworkElement> build)
         {
             var button=Button(title,fg,bg);
+            SizeStripButton(button);
             menus[button]=build;
             button.MouseEnter+=(s,e)=>{if(pinned)return;closeTimer.Stop();pending=button;pendingBuild=build;openTimer.Stop();openTimer.Start();};
             button.MouseLeave+=(s,e)=>{if(ReferenceEquals(pending,button))openTimer.Stop();ScheduleClose();};
@@ -166,7 +207,7 @@ namespace WFAS.CommandStrip
         private void RenderTasks()
         {
             ClearRow(tasksRow);
-            tasksRow.Children.Add(Label("WFAS · DEMO",Accent,true));
+            AddStripLabel(tasksRow,"WFAS · DEMO",Accent,true);
             var now=DateTime.Today;var opened=tasks.Where(t=>!t.Done).ToList();
             var late=opened.Where(t=>t.Due<now).ToList();
             var today=opened.Where(t=>t.Due==now).ToList();
@@ -174,6 +215,11 @@ namespace WFAS.CommandStrip
             AddMenu(tasksRow,"Просрочено  "+late.Count,Red,RedBg,()=>TaskMenu("Просроченные",tasks.Where(t=>!t.Done&&t.Due<DateTime.Today)));
             AddMenu(tasksRow,"Сегодня  "+today.Count,Amber,AmberBg,()=>TaskMenu("На сегодня",tasks.Where(t=>!t.Done&&t.Due==DateTime.Today)));
             AddMenu(tasksRow,"Мои  "+opened.Count(t=>t.Mine),Ink,Surface,()=>TaskMenu("Мои открытые",tasks.Where(t=>!t.Done&&t.Mine)));
+            if(density==StripDensity.Minimal)
+            {
+                AddMenu(tasksRow,"Видимость ▾",Ink,Surface,VisibilityOverview);
+                return;
+            }
             foreach(var t in opened.OrderBy(t=>t.Due))
             {
                 var fg=t.Due<now?Red:t.Due==now?Amber:Ink;var bg=t.Due<now?RedBg:t.Due==now?AmberBg:Surface;
@@ -183,7 +229,7 @@ namespace WFAS.CommandStrip
         private void RenderVisibility()
         {
             ClearRow(visibilityRow);
-            visibilityRow.Children.Add(Label("Видимость",Muted,true));
+            AddStripLabel(visibilityRow,"Видимость",Muted,true);
             foreach(var group in groups)
             {
                 string key=group.Key;
@@ -191,6 +237,7 @@ namespace WFAS.CommandStrip
             }
             var reset=Button("Сброс",Accent,Surface);
             reset.Click+=(s,e)=>{CloseMenu();foreach(var items in groups.Values)foreach(var item in items)item.Visible=true;Local.Log("DEMO visibility reset");};
+            SizeStripButton(reset);
             visibilityRow.Children.Add(reset);
         }
         private StackPanel MenuHeader(string title)
@@ -221,9 +268,30 @@ namespace WFAS.CommandStrip
             stack.Children.Add(reset);
             return new ScrollViewer{Content=stack,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=320};
         }
+        private FrameworkElement VisibilityOverview()
+        {
+            var stack=MenuHeader("Видимость");
+            foreach(var key in groups.Keys)
+            {
+                string group=key;
+                var button=Button(group+" ▸",Ink,Surface);
+                button.Click+=(s,e)=>{pinned=true;flyoutBody.Child=VisibilityMenu(group);Local.Log("Flyout "+group);};
+                stack.Children.Add(button);
+            }
+            var reset=Button("Сброс видимости",Accent,BlueBg);
+            reset.Click+=(s,e)=>{foreach(var items in groups.Values)foreach(var item in items)item.Visible=true;Local.Log("DEMO visibility reset");CloseMenu();};
+            stack.Children.Add(reset);
+            return new ScrollViewer{Content=stack,MaxHeight=320,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        }
         private FrameworkElement VisibilityMenu(string key)
         {
             var stack=MenuHeader(key);
+            if(density==StripDensity.Minimal)
+            {
+                var back=Button("‹ Все группы",Accent,Surface);
+                back.Click+=(s,e)=>{flyoutBody.Child=VisibilityOverview();};
+                stack.Children.Add(back);
+            }
             var items=groups[key];
             if(key=="Пресеты")
             {
@@ -302,7 +370,7 @@ namespace WFAS.CommandStrip
             if(dpi==0)dpi=96;
             int margin=Math.Max(8,(int)Math.Round(12*dpi/96.0));
             int targetWidth=width-2*margin;
-            int targetHeight=(int)Math.Ceiling((compact?38:70)*dpi/96.0);
+            int targetHeight=(int)Math.Ceiling(StripHeight*dpi/96.0);
             int x=l+margin,y=top?t+margin:b-targetHeight-margin;
             string placement=x+","+y+","+targetWidth+","+targetHeight+" dpi="+dpi;
             if(lastPlacement!=placement||!IsVisible)
