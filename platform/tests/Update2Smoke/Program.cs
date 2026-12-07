@@ -107,6 +107,7 @@ static class Program
         CatalogTests.Run().GetAwaiter().GetResult();
         if(args.Length!=3)throw new ArgumentException("Producer and metadata fixture folders/year required");
         ProducerTests.Run(args[0]);
+        UnifiedReleaseTests.Run(args[0]);
         MetadataTests.Run(args[1],int.Parse(args[2],System.Globalization.CultureInfo.InvariantCulture));
         return 0;
     }

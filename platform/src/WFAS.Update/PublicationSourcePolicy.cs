@@ -26,6 +26,13 @@ namespace WFAS.Update
             return releaseChannel == Channel.Alpha || liveAccepted;
         }
 
+        // New single-stream releases require acceptance. Unpublished CI artifacts
+        // remain available for testing without an employee-facing release.
+        public static bool AllowsUnified(string sourceRef, string currentMainSha, string buildSha,
+            string approvedSha, IEnumerable<int> verifiedBuildYears, bool explicitApproval, bool liveAccepted)
+            => Allows(sourceRef, currentMainSha, buildSha, approvedSha, verifiedBuildYears,
+                explicitApproval, liveAccepted, Channel.Stable);
+
         static bool ValidSha(string value) =>
             value != null && Regex.IsMatch(value, @"\A[0-9a-f]{40}\z");
     }

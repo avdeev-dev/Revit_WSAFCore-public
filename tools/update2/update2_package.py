@@ -57,9 +57,11 @@ def inventory(root):
     return result
 
 
-def produce(stage, out, product, year, version, channel, commit, contract, bootstrap, loader, core, addin, extra=()):
-    if product not in PRODUCTS or year not in range(2024, 2028) or channel not in {"Alpha", "Stable"}:
+def produce(stage, out, product, year, version, channel, commit, contract, bootstrap, loader, core, addin, extra=(), unified=False):
+    if product not in PRODUCTS or year not in range(2024, 2028):
         raise ValueError("Invalid target")
+    if (unified and channel is not None) or (not unified and channel not in {"Alpha", "Stable"}):
+        raise ValueError("Use either the unified format without channel or the legacy channel format")
     if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version) or version == "0.0.0" or any(int(x) > 2147483647 for x in version.split(".")):
         raise ValueError("Version must be canonical")
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or not 1 <= contract <= 2147483647:
@@ -123,8 +125,13 @@ def produce(stage, out, product, year, version, channel, commit, contract, boots
                 raise ValueError("Produced ZIP failed validation")
         archive_digest = sha(archive.read_bytes())
         tag = "v" + version + ("-alpha" if channel == "Alpha" else "")
-        identity = "|".join([product, str(year), version, channel, archive_digest, hashes[loader], hashes[core], dependency, hashes[bootstrap], str(contract)])
-        encoded = ("WFAS-UPDATE-2-RELEASE-1\n" + tag + "\n" + commit + "\n" + identity + "\n").encode("ascii")
+        fields = [product, str(year), version]
+        if not unified:
+            fields.append(channel)
+        fields.extend([archive_digest, hashes[loader], hashes[core], dependency, hashes[bootstrap], str(contract)])
+        identity = "|".join(fields)
+        schema = "WFAS-UPDATE-3-RELEASE-1" if unified else "WFAS-UPDATE-2-RELEASE-1"
+        encoded = (schema + "\n" + tag + "\n" + commit + "\n" + identity + "\n").encode("ascii")
         with descriptor.open("xb") as stream:
             created.append(descriptor)
             stream.write(encoded)
@@ -142,7 +149,9 @@ if __name__ == "__main__":
     parser.add_argument("--product", choices=sorted(PRODUCTS), required=True)
     parser.add_argument("--year", type=int, required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--channel", choices=["Alpha", "Stable"], required=True)
+    format_group = parser.add_mutually_exclusive_group(required=True)
+    format_group.add_argument("--channel", choices=["Alpha", "Stable"])
+    format_group.add_argument("--unified", action="store_true", help="Produce channel-free Update 3 descriptor")
     parser.add_argument("--commit", required=True)
     parser.add_argument("--contract", type=int, required=True)
     for name in ("bootstrap", "loader", "core", "addin"):

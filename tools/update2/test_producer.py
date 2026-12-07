@@ -42,3 +42,16 @@ with tempfile.TemporaryDirectory() as temp:
         if a.read_bytes()!=archive.read_bytes() or b.read_bytes()!=descriptor.read_bytes():
             raise AssertionError("determinism")
         print("PASS deterministic package producer")
+
+    # New wire format, identical ZIP verification and no channel field.
+    unified = dict(kwargs, out=out/"unified", version="5.0.0", channel=None, unified=True)
+    reject("unified producer rejects legacy channel", unified=True)
+    reject("legacy producer requires a channel", channel=None)
+    a,b=produce(**unified)
+    rows=b.read_text(encoding="ascii").splitlines()
+    assert rows[0]=="WFAS-UPDATE-3-RELEASE-1" and rows[1]=="v5.0.0"
+    assert len(rows[3].split("|"))==9 and rows[3].split("|")[3]==sha(a.read_bytes())
+    with tempfile.TemporaryDirectory() as other:
+        a2,b2=produce(**dict(unified,out=Path(other)/"out"))
+        assert a.read_bytes()==a2.read_bytes() and b.read_bytes()==b2.read_bytes()
+    print("PASS unified producer format and deterministic ZIP/descriptor")
