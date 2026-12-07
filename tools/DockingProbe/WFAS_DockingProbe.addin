@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>WFAS Docking Probe</Name>
+    <Assembly>WFAS_DockingProbe\WFAS.DockingProbe.dll</Assembly>
+    <AddInId>8DF598B7-61FA-4C5B-B1A8-90A3479F3C89</AddInId>
+    <FullClassName>WFAS.DockingProbe.ProbeApp</FullClassName>
+    <VendorId>WFAS</VendorId>
+    <VendorDescription>Temporary independent docking test</VendorDescription>
+  </AddIn>
+</RevitAddIns>
