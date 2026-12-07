@@ -20,6 +20,7 @@ static class UnifiedTransportTests
     static async Task Reject(Func<Task> work,string label)
     {
         try{await work();}
+        catch(InvalidDataException){Check(true,label);return;}
         catch(IOException){Check(true,label);return;}
         catch(HttpRequestException){Check(true,label);return;}
         catch(ArgumentException){Check(true,label);return;}
