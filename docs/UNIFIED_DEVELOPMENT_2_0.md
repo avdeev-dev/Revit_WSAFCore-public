@@ -1,0 +1,33 @@
+# WFAS Unified Development & Distribution 2.0 — integration candidate
+
+Status: IMPLEMENTED source integration; compilation and live acceptance are separate gates. Not a release or a main promotion.
+
+## Source integration checkpoint (2026-12-07)
+
+Core 0.1.0 integration commit `87cefdca45fe16d37474b32930d5dc1e0028a7ac`, with exact parents:
+
+- Update 2.1: `bef3202816b43c31f82a132ccd1431ab225ea661`.
+- Command Strip 0.3.1: `ee3c1b57ffcf1128c95ad8daca9951f338599a06`.
+- Isolated DockingProbe: `8bb1d47d0d3274953e106a42a2a6d9523b064d16`.
+- Isolated DockingTest 0.2.0: `ac5b9160b4617af294e25f6eff78c5fb9fcb01f0`.
+
+The 30 added files match original blobs exactly. Update 2.1 documentation contains the earlier probe checkpoint and is retained. Docking diagnostics remain separate developer/test add-ins, not product dependencies. Legacy MetadataWorker and superseded one-off publish workflows are not restored into active distribution. Existing workflow files are retained for history; the new candidate-only CI reuses their policy and component checks with read-only permissions. No release action.
+
+## Product candidates (reference pins; no product source changes here)
+
+- WFAS_Tools 4.7.8: `008ccd0f60bf87462ac16208b1da05877d03448d`.
+- WFAS_Calculations 0.6.8: `14fe90597cd43397b9e599b823b194209090e025`.
+- PBCord 0.7.11 Alpha, published ceiling-visible-category fix: `ada2d8024ff1a5d0e2d729acae93cb2c4a5a4fc3`. Preserve this engineering baseline; compare alternate diagnostics separately without replacing the accepted source choice. Live ceiling detection remains a separate test.
+
+Revalidate all refs before integration. Product versions, loader and Bootstrap identities and independent installation stores remain unchanged by this Core checkpoint.
+
+## Target contract and migration gates
+
+1. One long-lived source branch (main) per public product and Core after successful integration. Temporary candidate branches remain until review. Preserve immutable existing releases and tags; archive refs are recovery-only and must never be merged or released.
+2. Stable and experimental tool states belong in a per-product tool registry, not separate Alpha/Stable source trees. Stable commands must remain independent of experimental commands; new experimental commands are not exposed as stable until accepted. A UI switch is not a security boundary.
+3. Decouple package discovery and release publication from Alpha/Stable source branch names. Keep existing update discovery and catalog compatibility during migration; do not remove a live catalog ref until clients have migrated. Never promote a test package automatically. Use official HTTPS releases and administrator-controlled folder sources; retain SHA256, exact product/year/version and package checks, compatible hot activation, idle/queue safety, full next-start activation and rollback. No employee SDK, Git, additional runtime executable or MetadataWorker.
+4. Shared WPF updater follows the Fluent design resources, supports light and dark modes, persists the theme setting, and keeps per-product versions and source selection independent.
+5. First installation: closed Revit, per-user installation in the established product paths and manifests, approved CMD/BAT only if permitted by local IT, bounded package checks, backup and rollback, no elevated permissions for ordinary per-user install. Do not rename existing add-in identities or copy arbitrary DLLs into a running Revit process.
+6. Before promotion: verify integrated CI, package contents, migration from existing installations, real Revit startup, commands, hot/full updates and rollback. Only then retire superseded branches and workflows. No automatic release publication or repository visibility changes.
+
+Existing channel-dependent documents and code describe the previous implementation; this note is the migration target, not evidence that those paths have already been replaced.

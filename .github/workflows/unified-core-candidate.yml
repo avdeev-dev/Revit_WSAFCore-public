@@ -1,0 +1,163 @@
+name: WFAS unified Core candidate
+on:
+  push:
+    branches: ['dev/unified-development-2.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - revit: 2024
+            tf: net48
+          - revit: 2025
+            tf: net8.0
+          - revit: 2026
+            tf: net8.0
+          - revit: 2027
+            tf: net10.0
+    name: Policy / Revit ${{ matrix.revit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build and run host-independent policy
+        shell: pwsh
+        run: |
+          python tools/update2/test_catalog_publisher.py
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog publisher tests failed' }
+          python tools/update2/test_folder_publisher.py
+          if ($LASTEXITCODE -ne 0) { throw 'Folder publisher tests failed' }
+          python tools/update2/test_producer.py producer-fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Producer fixture failed' }
+          foreach ($product in @('WFAS_Tools','PBCord')) {
+            foreach ($case in @('loader','baseline','candidate')) {
+              $role = if ($case -eq 'loader') { 'Loader' } else { 'Core' }
+              $version = if ($case -eq 'candidate') { '2.0.2' } else { '2.0.1' }
+              dotnet build platform/tests/Update2MetadataFixture/Update2MetadataFixture.csproj -c Release -f '${{ matrix.tf }}' -p:FixtureProduct=$product -p:FixtureRole=$role -p:FixtureVersion=$version -p:FixtureYear=${{ matrix.revit }} -o "metadata-fixture/$product/$case" --no-incremental
+              if ($LASTEXITCODE -ne 0) { throw 'Metadata fixture build failed' }
+            }
+          }
+          dotnet build platform/tests/Update2Smoke/Update2Smoke.csproj -c Release -f '${{ matrix.tf }}'
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          $root = "platform/tests/Update2Smoke/bin/Release/${{ matrix.tf }}"
+          if ('${{ matrix.tf }}' -eq 'net48') { & "$root/Update2Smoke.exe" producer-fixture metadata-fixture ${{ matrix.revit }} | Tee-Object -FilePath POLICY_REPORT.txt }
+          else { dotnet "$root/Update2Smoke.dll" producer-fixture metadata-fixture ${{ matrix.revit }} | Tee-Object -FilePath POLICY_REPORT.txt }
+          if ($LASTEXITCODE -ne 0) { throw 'Policy test failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Update2-Policy-Revit${{ matrix.revit }}
+          path: POLICY_REPORT.txt
+          if-no-files-found: error
+  command_strip:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and verify independent add-in
+        shell: pwsh
+        run: |
+          dotnet run --project tools/CommandStrip.GeometryTests/CommandStrip.GeometryTests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Geometry regression failed' }
+          dotnet build tools/CommandStrip/WFAS.CommandStrip.csproj -c Release --no-incremental -o strip-build
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          New-Item -ItemType Directory -Path strip-output | Out-Null
+          Copy-Item strip-build/WFAS.CommandStrip.dll,tools/CommandStrip/WFAS.CommandStrip.addin,tools/CommandStrip/README.md strip-output
+          $dll = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path strip-output/WFAS.CommandStrip.dll).Path)
+          if ($dll.Name -cne 'WFAS.CommandStrip' -or $dll.Version.ToString() -ne '0.3.1.0') { throw 'Invalid assembly identity' }
+          [xml]$manifest = Get-Content strip-output/WFAS.CommandStrip.addin -Raw
+          if ($manifest.RevitAddIns.AddIn.Assembly -cne 'WFAS.CommandStrip.dll' -or $manifest.RevitAddIns.AddIn.FullClassName -cne 'WFAS.CommandStrip.App') { throw 'Manifest mismatch' }
+          $items = @(Get-ChildItem strip-output -File)
+          if ($items.Count -ne 3) { throw 'Unexpected package contents' }
+          $items | Sort-Object Name | ForEach-Object { "$( (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() )  $($_.Name)" } | Set-Content strip-output/SHA256SUMS.txt -Encoding ascii
+          "Source: $env:GITHUB_SHA; Revit 2024; net48; compile and package checks only; no live Revit test." | Set-Content strip-output/BUILD.txt -Encoding ascii
+          Write-Host 'PASS assembly identity, manifest and package allowlist; SHA256 generated.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS_CommandStrip_0.3.1_Revit2024
+          path: strip-output/
+          if-no-files-found: error
+          retention-days: 30
+  docking_probe:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '8.0.x'
+      - name: Compile independent probe and verify manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          dotnet build tools/DockingProbe/WFAS.DockingProbe.csproj -c Release
+          if($LASTEXITCODE -ne 0){throw 'Probe build failed'}
+          $out='probe-output'
+          New-Item -ItemType Directory -Path "$out/WFAS_DockingProbe" -Force | Out-Null
+          Copy-Item tools/DockingProbe/bin/Release/net48/WFAS.DockingProbe.dll "$out/WFAS_DockingProbe/"
+          Copy-Item tools/DockingProbe/WFAS_DockingProbe.addin,tools/DockingProbe/README.txt "$out/"
+          $dll=Resolve-Path "$out/WFAS_DockingProbe/WFAS.DockingProbe.dll"
+          $a=[Reflection.AssemblyName]::GetAssemblyName($dll.Path)
+          if($a.Name -cne 'WFAS.DockingProbe' -or $a.Version.ToString() -ne '0.1.0.0'){throw 'Probe assembly identity'}
+          [xml]$m=Get-Content "$out/WFAS_DockingProbe.addin" -Raw
+          if($m.RevitAddIns.AddIn.FullClassName -cne 'WFAS.DockingProbe.ProbeApp' -or $m.RevitAddIns.AddIn.Assembly -cne 'WFAS_DockingProbe\WFAS.DockingProbe.dll'){throw 'Manifest mismatch'}
+          Get-ChildItem $out -Recurse -File | Sort-Object FullName | ForEach-Object {
+            $rel=$_.FullName.Substring((Resolve-Path $out).Path.Length+1)
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $rel"
+          } | Set-Content "$out/SHA256SUMS.txt" -Encoding ascii
+          Write-Host 'PASS independent Revit 2024 probe compiled and manifest checked; no native Revit test'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS-DockingProbe-Revit2024-TEST-ONLY
+          path: probe-output/
+          if-no-files-found: error
+          retention-days: 30
+  docking_test:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and verify independent add-in
+        shell: pwsh
+        run: |
+          dotnet build tools/DockingTest/WFAS.DockingTest.csproj -c Release --no-incremental -o docking-build
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          New-Item -ItemType Directory -Path docking-output | Out-Null
+          Copy-Item docking-build/WFAS.DockingTest.dll,tools/DockingTest/WFAS.DockingTest.addin,tools/DockingTest/README.md docking-output
+          $dll = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path docking-output/WFAS.DockingTest.dll).Path)
+          if ($dll.Name -cne 'WFAS.DockingTest' -or $dll.Version.ToString() -ne '0.2.0.0') { throw 'Invalid assembly identity' }
+          [xml]$manifest = Get-Content docking-output/WFAS.DockingTest.addin -Raw
+          if ($manifest.RevitAddIns.AddIn.Assembly -cne 'WFAS.DockingTest.dll' -or $manifest.RevitAddIns.AddIn.FullClassName -cne 'WFAS.DockingTest.App') { throw 'Manifest mismatch' }
+          $items = @(Get-ChildItem docking-output -File)
+          if ($items.Count -ne 3) { throw 'Unexpected package contents' }
+          $items | Sort-Object Name | ForEach-Object { "$( (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() )  $($_.Name)" } | Set-Content docking-output/SHA256SUMS.txt -Encoding ascii
+          "Source: $env:GITHUB_SHA; Revit 2024; net48; compile and package checks only; no live Revit test." | Set-Content docking-output/BUILD.txt -Encoding ascii
+          Write-Host 'PASS assembly identity, manifest and package allowlist; SHA256 generated.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: WFAS_DockingTest_0.2.0_Revit2024
+          path: docking-output/
+          if-no-files-found: error
+          retention-days: 30
