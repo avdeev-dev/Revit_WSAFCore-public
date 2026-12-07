@@ -12,6 +12,9 @@
     <Reference Include="System.IO.Compression"/>
     <Reference Include="System.IO.Compression.FileSystem"/>
   </ItemGroup>
+  <ItemGroup Condition="'$(WFASIncludeToolsRegistry)'=='true'">
+    <Compile Include="$(WFASSourceRoot)/WFAS.ToolsRegistry/*.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(WFASIncludeUI)'=='true'">
     <Compile Include="$(WFASSourceRoot)/WFAS.UI/*.cs"/>
   </ItemGroup>

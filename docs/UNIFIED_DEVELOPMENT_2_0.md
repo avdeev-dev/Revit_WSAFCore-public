@@ -31,3 +31,11 @@ Revalidate all refs before integration. Product versions, loader and Bootstrap i
 6. Before promotion: verify integrated CI, package contents, migration from existing installations, real Revit startup, commands, hot/full updates and rollback. Only then retire superseded branches and workflows. No automatic release publication or repository visibility changes.
 
 Existing channel-dependent documents and code describe the previous implementation; this note is the migration target, not evidence that those paths have already been replaced.
+
+## Shared policy checkpoint
+
+Baseline integration CI passed all 20 jobs (Core 47889747900, Tools 47909685035, Calculations 47909602515, PBCord 47909711997). Product versions and vendored pins are unchanged.
+
+- WFAS.ToolsRegistry 0.1.0: opt-in source import (WFASIncludeToolsRegistry), explicit product-local stable/experimental/service/retired IDs. Work/Test presentation is separate from execution. Stable QAT remains available, test execution requires host readiness, unknown/retired IDs fail closed. No global state or Revit dependency; this is not a permission system. Product adapters must normalize aliases, inventory all entrypoints including QAT, and implement existing lifecycle/stop semantics before switching.
+- PublicationSourcePolicy: candidate pure gate for the future publisher. A verified build must match current main, exact explicit approval SHA and the four Revit-year checks; stable publication additionally requires real acceptance. Existing Alpha/Stable package channel identifiers are retained for migration and optional prerelease compatibility, not source branches. No live publication workflow was changed; the adapter must verify actual evidence, package hashes, tags and unchanged refs before any release operation.
+- New policy regression tests run in the existing four-year CI. Neither policy is wired into the product binaries or live publisher yet. Do not remove branches/catalog or migrate stores on the basis of these tests.

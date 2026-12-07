@@ -98,6 +98,7 @@ static class Program
         Reject(()=>StoragePolicy.Plan(accepted,inventory.Concat(inventory),true),"duplicate inventory");
         Reject(()=>new StoredVersion("../unsafe",1,true,false),"unsafe directory key");
         Console.WriteLine("PASS "+count+" assertions; pure policy only, not runtime Revit acceptance.");
+        UnifiedPolicyTests.Run();
         PackageTests.Run();
         StorageTests.Run();
         BootstrapTests.Run();
