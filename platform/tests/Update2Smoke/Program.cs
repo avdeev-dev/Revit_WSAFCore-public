@@ -102,6 +102,7 @@ static class Program
         PackageTests.Run();
         StorageTests.Run();
         BootstrapTests.Run();
+        UnifiedTransportTests.Run().GetAwaiter().GetResult();
         GitHubTests.Run().GetAwaiter().GetResult();
         FolderTests.Run().GetAwaiter().GetResult();
         CatalogTests.Run().GetAwaiter().GetResult();
