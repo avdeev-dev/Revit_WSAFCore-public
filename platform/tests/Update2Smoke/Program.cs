@@ -15,6 +15,7 @@ static class Program
     static int Main(string[] args)
     {
         if(args.Length==3&&args[0]=="--bootstrap-child")return BootstrapTests.Child(args[1],args[2]);
+        if(args.Length==3&&args[0]=="--unified-bootstrap-child")return UnifiedBootstrapTests.Child(args[1],args[2]);
         var old=R(1);var current=R(2,'f',core:'1');var next=R(3,'2',core:'3');var future=R(4,'4',core:'5');
         Check(K(current,next)==UpdateKind.Hot,"compatible core");
         Check(K(current,R(3,'2',loader:'0'))==UpdateKind.NextStart,"loader changed");
@@ -103,6 +104,7 @@ static class Program
         StorageTests.Run();
         UnifiedStorageTests.Run();
         BootstrapTests.Run();
+        UnifiedBootstrapTests.Run();
         UnifiedTransportTests.Run().GetAwaiter().GetResult();
         GitHubTests.Run().GetAwaiter().GetResult();
         FolderTests.Run().GetAwaiter().GetResult();
