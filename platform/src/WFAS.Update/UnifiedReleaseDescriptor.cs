@@ -10,7 +10,7 @@ namespace WFAS.Update
     // Update 3 wire format has no channel or branch selector. The legacy identity
     // is private and used solely to reuse the existing validated ZIP/hash policy.
     // This bridge does not import legacy stores or allow legacy descriptors.
-    public sealed class UnifiedReleaseDescriptor
+    public sealed class UnifiedReleaseDescriptor : IEquatable<UnifiedReleaseDescriptor>
     {
         public const string Schema = "WFAS-UPDATE-3-RELEASE-1";
         internal ReleaseIdentity VerificationIdentity { get; }
@@ -37,6 +37,15 @@ namespace WFAS.Update
             VerificationIdentity = new ReleaseIdentity(product, year, version, Channel.Stable,
                 archiveHash, loaderHash, coreHash, dependencyHash, bootstrapHash, contract);
         }
+
+        public bool SameProduct(UnifiedReleaseDescriptor other)
+            =>other!=null&&Product==other.Product&&RevitYear==other.RevitYear;
+        public bool Equals(UnifiedReleaseDescriptor other)
+            =>SameProduct(other)&&Version==other.Version&&Commit==other.Commit&&
+                ArchiveHash==other.ArchiveHash&&LoaderHash==other.LoaderHash&&CoreHash==other.CoreHash&&
+                DependencyHash==other.DependencyHash&&BootstrapHash==other.BootstrapHash&&Contract==other.Contract;
+        public override bool Equals(object other)=>Equals(other as UnifiedReleaseDescriptor);
+        public override int GetHashCode()=>StringComparer.Ordinal.GetHashCode(Key);
 
         public byte[] Encode()
         {
