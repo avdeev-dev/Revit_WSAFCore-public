@@ -79,3 +79,7 @@ Folder transaction CI 47984161944 passed all seven jobs at bf0bdc7b232ba3e53a17f
 ### Evidence CI correction
 
 CI 47984977704 failed in all four policy jobs because the synthetic rerun test omitted the attempt-3 jobs endpoint (KeyError); three unrelated jobs passed. Corrected the mock to return a valid jobs response for attempt 3, leaving the attempt-2 artifact names intact so the production policy must reject the mismatch. No policy relaxation. New CI required.
+
+### Literal approval gate
+
+CI 47987387771 passed at 606f73b32a31b5819e7ac2d1be910e8c964b72b3. Reject numeric 1 in place of literal boolean true for both approval flags; add two negative regressions. No publication enabled. New CI pending; full verifier integration and real SMB acceptance remain pending.

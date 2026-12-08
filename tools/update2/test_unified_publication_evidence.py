@@ -89,6 +89,8 @@ def run():
         mutate(artifacts[0]["workflow_run"], "id", 999, "foreign run artifact denied")
         mutate(approval, "liveAccepted", False, "no real acceptance denied")
         mutate(approval, "explicitApproval", False, "no explicit approval denied")
+        mutate(approval, "explicitApproval", 1, "numeric approval denied")
+        mutate(approval, "liveAccepted", 1, "numeric live acceptance denied")
         reject(lambda: m.verify_approved(product, run_id, approval,
                                          {y:bundles[y] for y in m.YEARS[1:]}, get), "missing bundle denied")
         path = bundles[2024]

@@ -152,7 +152,9 @@ def verify_bundle(path, evidence, row):
 
 def verify_approved(product, run_id, approval, bundles, get=api):
     evidence = collect(product, run_id, get)
-    require(approval == {"explicitApproval": True, "liveAccepted": True, "evidence": evidence},
+    require(isinstance(approval, dict) and approval.get("explicitApproval") is True
+            and approval.get("liveAccepted") is True
+            and approval == {"explicitApproval": True, "liveAccepted": True, "evidence": evidence},
             "Approval must bind exact current evidence and real acceptance")
     require(set(bundles) == set(YEARS), "Exactly four original artifact ZIPs required")
     result = {row["year"]: verify_bundle(bundles[row["year"]], evidence, row)
