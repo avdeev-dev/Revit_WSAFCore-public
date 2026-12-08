@@ -48,3 +48,7 @@ The Bootstrap now:
 Core CI `48128814200` passed the source-settings codec regression suite; Core CI `48130331789` passed 7/7 jobs (four Revit target policy builds, Command Strip and Docking checks). Tools CI `48130740633` passed 5/5 jobs (Revit 2024–2027 first-install builds plus UI audit) and produced four artifacts: `Tools-Update3-FirstInstall-Revit2024` through `Revit2027`. The Revit 2024 package was downloaded and independently checked: all eight inner package SHA256 entries match; no EXE is included.
 
 This remains a clean-profile first-install pilot, not an update/repair path for an existing installation. The BAT intentionally refuses to overwrite an existing WFAS install, legacy store, global install or Command Strip prototype. No live Revit startup, ribbon command invocation, network release download, hot activation, next-start update, rollback, shutdown or mixed-DPI visual acceptance has been performed. Do not distribute to employees or switch the primary manifest until those tests pass.
+
+## In-window hot-update help
+
+At the owner's request, the common Update3 window explains hot command activation, manual installation confirmation, safe idle after closing the window, deferred restart and full Bootstrap installation. The help participates in both theme palettes and scrolls with the existing window. Automatic discovery is not automatic installation. Product runtime acceptance remains pending; the owner plans a joint three-product test rather than separate pilot acceptance.
