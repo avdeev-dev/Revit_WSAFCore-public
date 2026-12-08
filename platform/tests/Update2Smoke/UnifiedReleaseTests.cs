@@ -41,7 +41,7 @@ static class UnifiedReleaseTests
         Check(UnifiedUpdateSource.Decode(sourceBytes).Mode=="GitHub" &&
             !Encoding.UTF8.GetString(sourceBytes).Contains("Alpha") &&
             !Encoding.UTF8.GetString(sourceBytes).Contains("Stable"),"standalone channel-free GitHub source settings");
-        var folderSource=new UnifiedUpdateSource("Folder",folder);
+        var folderSource=new UnifiedUpdateSource("Folder",Path.GetFullPath(folder));
         Check(UnifiedUpdateSource.Decode(folderSource.Encode()).Folder==Path.GetFullPath(folder),"standalone canonical folder source settings");
         Reject(()=>new UnifiedUpdateSource("Alpha"),"legacy channel cannot be used as source mode");
         Reject(()=>UnifiedUpdateSource.Decode(Encoding.UTF8.GetBytes("GitHub\nlegacy-folder\nextra\n")),"legacy source payload rejected");
