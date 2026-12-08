@@ -105,6 +105,7 @@ static class Program
         UnifiedStorageTests.Run();
         BootstrapTests.Run();
         UnifiedBootstrapTests.Run();
+        UnifiedLoaderHostTests.Run();
         UnifiedTransportTests.Run().GetAwaiter().GetResult();
         UnifiedFolderPublisherTests.Run();
         GitHubTests.Run().GetAwaiter().GetResult();
