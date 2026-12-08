@@ -52,3 +52,7 @@ This remains a clean-profile first-install pilot, not an update/repair path for 
 ## In-window hot-update help
 
 At the owner's request, the common Update3 window explains hot command activation, manual installation confirmation, safe idle after closing the window, deferred restart and full Bootstrap installation. The help participates in both theme palettes and scrolls with the existing window. Automatic discovery is not automatic installation. Product runtime acceptance remains pending; the owner plans a joint three-product test rather than separate pilot acceptance.
+
+## Cross-product integration audit: independent Loader identity
+
+The common UnifiedAssemblyIdentity policy distinguishes product Core version from the independently versioned Loader. The package descriptor still binds the exact Loader bytes. A core-only update must remain startable after restarting Revit with the older Loader; matching the Loader version to the product release was an incorrect Tools-specific condition. Regression assertions cover all three product identities, mismatched Core versions, wrong-product Loader and invalid Loader version. The product adapters and actual package verifier must use the same policy. This is not proof of live Revit hot activation.

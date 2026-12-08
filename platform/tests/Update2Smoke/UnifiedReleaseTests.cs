@@ -54,6 +54,20 @@ static class UnifiedReleaseTests
         Reject(()=>ReleaseDescriptor.Decode(encoded),"legacy reader rejects new schema");
         Reject(()=>UnifiedReleaseDescriptor.Decode(encoded.Concat(new byte[]{255}).ToArray()),"invalid encoding rejected");
         Check(UnifiedUpdatePolicy.Evaluate(active,candidate,true,true)==UpdateKind.Hot,"core-only update");
+        var oldLoader=new Version(4,7,9,0);
+        var newCore=new Version(5,0,1,0);
+        Check(UnifiedAssemblyIdentity.Matches(candidate,"VKiPT.Utilities",oldLoader,"VKiPT.Utilities.Core",newCore),
+            "Tools core-only update keeps independent Loader version at restart");
+        Check(!UnifiedAssemblyIdentity.Matches(candidate,"VKiPT.Utilities",oldLoader,"VKiPT.Utilities.Core",new Version(5,0,0,0)),
+            "wrong Core version rejected despite valid Loader identity");
+        Check(!UnifiedAssemblyIdentity.Matches(candidate,"PBCord.Loader",oldLoader,"VKiPT.Utilities.Core",newCore),
+            "cross-product Loader rejected");
+        Check(UnifiedAssemblyIdentity.Matches(D(1,product:"PBCord"),"PBCord.Loader",new Version(0,7,5,0),"PBCord",newCore),
+            "independent PBCord Loader version");
+        Check(UnifiedAssemblyIdentity.Matches(D(1,product:"WFAS_Calculations"),"WFAS.Calculations.Loader",new Version(0,6,6,0),"WFAS.Calculations.Core",newCore),
+            "independent Calculations Loader version");
+        Check(!UnifiedAssemblyIdentity.Matches(candidate,"VKiPT.Utilities",new Version(0,0,0,0),"VKiPT.Utilities.Core",newCore),
+            "empty Loader identity rejected");
         Check(UnifiedUpdatePolicy.Evaluate(active,candidate,false,true)==UpdateKind.Reject,"unverified bytes denied");
         Check(UnifiedUpdatePolicy.Evaluate(active,candidate,true,false)==UpdateKind.NextStart,"metadata failure defers");
         Check(UnifiedUpdatePolicy.Evaluate(active,D(1,loader:'1'),true,true)==UpdateKind.NextStart,"loader change defers");
