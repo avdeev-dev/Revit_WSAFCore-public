@@ -15,7 +15,7 @@ The 30 added files match original blobs exactly. Update 2.1 documentation contai
 
 ## Product candidates (reference pins; no product source changes here)
 
-- WFAS_Tools 4.7.9: integration branch `dev/unified-development-2.0`, merge commit `48b6b767cf5d343770ad97da330b656b8bf7fa97` (merged from WIP source branch; candidate CI 48118463440 pending at documentation time). The three source commits and the independent unified-baseline commit are preserved.
+- WFAS_Tools 4.7.9: integration branch `dev/unified-development-2.0`, current HEAD `46e34c6d7e90ebfb12dcfd94e73da57bdd0558af`; source merge commit `48b6b767cf5d343770ad97da330b656b8bf7fa97` preserved. Update3 first-install pilot CI 48122929987 passed 5/5 for Revit 2024–2027 and UI audit.
 - WFAS_Calculations 0.6.8: integration branch `dev/unified-development-2.0`, `b414cf23517ab2571a1897da8f67924566e56272`.
 - PBCord 0.7.24: integration branch `dev/unified-development-2.0`, `648bbbd4c29701a70bf0a72f38a745edb90cf897`. This is the owner-confirmed current baseline; do not revert to 0.7.11.
 
@@ -111,3 +111,7 @@ The new Core host lifecycle bridge passed CI 48117640342 (7/7). A product-source
 ## WFAS_Tools 4.7.9 source merge checkpoint
 
 Merged PR #1 into `dev/unified-development-2.0` with merge commit `48b6b767cf5d343770ad97da330b656b8bf7fa97`. It preserves the unified 4.7.8 integration baseline and the three owner-confirmed 4.7.9 WIP source commits. Integration CI 48118463440 passed all five jobs (Revit 2024, 2025, 2026, 2027 and UI audit). Original `dev/update-2.3-multiribbon-4.7.0` branch remains intact. No employee release or main promotion. The 4.7.9 WIP Revit 2024 BAT full-install path is legacy Alpha/Update2 and only a migration reference.
+
+## WFAS_Tools Update3 first-install pilot — 2026-12-08
+
+Product integration branch HEAD: `46e34c6d7e90ebfb12dcfd94e73da57bdd0558af`, version 4.7.9. CI 48122929987 passed 5/5, including per-year build of the new isolated `VKiPT.Utilities.Bootstrap.Update3` and first-install package for Revit 2024, 2025, 2026 and 2027. Artifacts: `Tools-Update3-FirstInstall-Revit2024` through `Tools-Update3-FirstInstall-Revit2027`. Each package is produced by a channel-free descriptor/seed packer, verified by the vendored C# `PackageVerifier`, wrapped in a PowerShell-free employee-side BAT, and checked by an outer SHA256 inventory verifier. The BAT refuses existing user/global WFAS installs, Update2/Update3 stores and Command Strip prototypes; it does not overwrite or delete existing files. The pilot Bootstrap verifies the seed and initializes the local Update3 store before activating the exact Loader/Core pair. The active root employee `.addin` is unchanged; the pilot manifest lives under `tools/update3`. Update UI is still a placeholder, and no real Revit startup/shutdown/rollback or SMB acceptance has been performed. Not an employee release.
