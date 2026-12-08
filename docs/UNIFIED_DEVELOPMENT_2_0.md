@@ -67,3 +67,7 @@ Unified transport passed CI 47917640845 (7/7). New UnifiedVersionState and Unifi
 ## Update 3 startup checkpoint
 
 Storage CI 47920326047 passed all seven jobs. Added channel-free startup coordinator and lifetime-pinned session, exact initialization acknowledgement, deferred concurrent trial, interrupted process recovery, verified previous-version recovery and quarantine of missing or damaged pending files. Synthetic tests include a separate killed child process, storage quota and live pins; no Revit assemblies loaded. No product versions or release changes. Actual host wiring, hot activation and publication remain pending.
+
+## Update 3 folder transaction checkpoint
+
+Startup CI 47921708135 passed at c36575e09895aa2ed2b5cc9a16374d11b68549ee. Added an internal channel-free folder transaction using the existing package verifier, bounded reads, exclusive publisher lease, immutable version directories and same-directory atomic latest.txt commit. Exact retries may complete a verified orphan directory; conflicts, downgrades, wrong target and damaged bytes fail closed. No cleanup of existing versions or abandoned staging. Added local filesystem and real reader interoperability regressions to the existing four-year smoke harness. This is not a live publisher entrypoint: independent GitHub provenance/approval adapter, explicit real SMB acceptance, and administrator UI/CLI wiring remain pending. CI for this change is pending; no live publication, version bump, product change or main promotion.
