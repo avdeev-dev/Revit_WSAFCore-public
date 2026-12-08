@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using WFAS.Update;
 
 static class UnifiedLoaderHostTests
@@ -14,7 +15,6 @@ static class UnifiedLoaderHostTests
     static void Reject(Action action,string label)
     {
         try{action();}catch(InvalidOperationException){Check(true,label);return;}
-        catch(ObjectDisposedException){Check(true,label);return;}
         throw new Exception(label);
     }
     static UnifiedVerifiedPackage Package(int version)
