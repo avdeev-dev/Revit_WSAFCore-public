@@ -62,7 +62,7 @@ namespace WFAS.Update.Wpf
             readDark=readDarkTheme??throw new ArgumentNullException(nameof(readDarkTheme));saveDark=saveDarkTheme??throw new ArgumentNullException(nameof(saveDarkTheme));
             dark=readDark();Title="Центр обновлений WFAS";Width=600;Height=690;MinWidth=420;MinHeight=360;
             WindowStartupLocation=owner==IntPtr.Zero?WindowStartupLocation.CenterScreen:WindowStartupLocation.CenterOwner;
-            if(owner!=IntPtr.Zero)new WindowInteropHelper(this).Owner=owner;ShowInTaskbar=false;FontFamily=new FontFamily("Segoe UI");
+            if(owner!=IntPtr.Zero)new WindowInteropHelper(this).Owner=owner;ShowInTaskbar=false;FontFamily=new System.Windows.Media.FontFamily("Segoe UI");
             var root=new StackPanel{Margin=new Thickness(22)};
             var header=new DockPanel{LastChildFill=true,Margin=new Thickness(0,0,0,16)};title=Label("Центр обновлений",24,true);
             themeButton=MakeButton("Тёмная тема");DockPanel.SetDock(themeButton,Dock.Right);header.Children.Add(themeButton);header.Children.Add(title);root.Children.Add(header);

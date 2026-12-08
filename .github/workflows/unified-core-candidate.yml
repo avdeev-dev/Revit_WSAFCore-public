@@ -42,6 +42,8 @@ jobs:
           if ('${{ matrix.tf }}' -eq 'net48') { $uiTarget = 'net48' }
           dotnet build platform/src/WFAS.Update.Wpf/WFAS.Update.Wpf.csproj -c Release -f $uiTarget
           if ($LASTEXITCODE -ne 0) { throw 'Update 3 Fluent WPF build failed' }
+          dotnet build tools/Update3PackageCheck/Update3PackageCheck.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Admin package checker build failed' }
           if ($LASTEXITCODE -ne 0) { throw 'Admin package checker build failed' }
           python tools/update2/test_unified_publication_evidence.py tools/Update3PackageCheck/bin/Release/net8.0/Update3PackageCheck.dll
           if ($LASTEXITCODE -ne 0) { throw 'Unified publication evidence and inner package tests failed' }
