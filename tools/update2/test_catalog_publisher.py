@@ -71,3 +71,7 @@ with tempfile.TemporaryDirectory() as tmp:
     reject(lambda:run("missing"),"missing release asset denied")
     assets.append(missing)
     print("PASS verified catalog preparation; no live GitHub publication")
+
+# Run the new read-only evidence regressions in the existing policy matrix.
+from test_unified_publication_evidence import run as run_unified_evidence
+run_unified_evidence()
