@@ -8,7 +8,7 @@ namespace WFAS.UI
                      Accent, AccentHover, AccentPressed, OnAccent, Sel, SelText, Disabled, Alt;
     }
 
-    internal static class FluentPaletteSource
+    public static class FluentPaletteSource
     {
         static Color Mix(Color a, Color b, double t) => Color.FromArgb(
             (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
