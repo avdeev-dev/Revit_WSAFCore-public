@@ -78,6 +78,8 @@ def run():
         mutate(responses[run_path], "head_branch", "dev/unified-development-2.0", "candidate branch denied")
         mutate(responses[run_path], "path", ".github/workflows/unified-candidate.yml", "legacy workflow denied")
         mutate(responses[run_path], "conclusion", "failure", "failed run denied")
+        # Model a real rerun endpoint, rather than failing on a missing mock key.
+        responses[f"{run_path}/attempts/3/jobs?per_page=100"] = copy.deepcopy(responses[jobs_path])
         mutate(responses[run_path], "run_attempt", 3, "other attempt denied")
         mutate(jobs[0], "conclusion", "failure", "failed year denied")
         mutate(jobs[0], "name", jobs[1]["name"], "duplicate year denied")
