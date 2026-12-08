@@ -38,6 +38,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Catalog publisher tests failed' }
           python tools/update2/test_folder_publisher.py
           if ($LASTEXITCODE -ne 0) { throw 'Folder publisher tests failed' }
+          dotnet build tools/Update3PackageCheck/Update3PackageCheck.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Admin package checker build failed' }
+          python tools/update2/test_unified_publication_evidence.py tools/Update3PackageCheck/bin/Release/net8.0/Update3PackageCheck.dll
+          if ($LASTEXITCODE -ne 0) { throw 'Unified publication evidence and inner package tests failed' }
           python tools/update2/test_producer.py producer-fixture
           if ($LASTEXITCODE -ne 0) { throw 'Producer fixture failed' }
           foreach ($product in @('WFAS_Tools','PBCord')) {

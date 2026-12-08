@@ -11,6 +11,7 @@ import json
 import re
 import stat
 import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -161,6 +162,42 @@ def verify_approved(product, run_id, approval, bundles, get=api):
               for row in evidence["artifacts"]}
     require(collect(product, run_id, get) == evidence, "Evidence changed during verification")
     return result
+
+
+def verify_approved_packages(product, run_id, approval, bundles, layouts, verifier_dll, get=api):
+    """Read-only admin gate for all four provenance-bound packages.
+
+    layouts and verifier_dll are trusted local admin inputs, selected from
+    reviewed pinned source, NOT from a downloaded artifact or its manifest.
+    No destination writes, no publication, and no claim of Revit/PE acceptance.
+    """
+    require(isinstance(layouts, dict) and set(layouts) == set(YEARS),
+            "Four independently reviewed layouts required")
+    verifier = Path(verifier_dll).resolve(strict=True)
+    require(verifier.is_file() and verifier.name == "Update3PackageCheck.dll",
+            "Trusted package verifier DLL required")
+    expected = approval.get("evidence") if isinstance(approval, dict) else None
+    packages = verify_approved(product, run_id, approval, bundles, get)
+    # Stage only private temporary copies of the exact bytes checked against
+    # GitHub metadata. Never pass a mutable original ZIP path to the checker.
+    with tempfile.TemporaryDirectory(prefix="wfas-update3-check-") as temporary:
+        for y in YEARS:
+            layout = layouts[y]
+            require(isinstance(layout, (list, tuple)) and 4 <= len(layout) <= 127
+                    and all(isinstance(p, str) and p and len(p) <= 200 for p in layout),
+                    "Invalid reviewed package layout")
+            manifest, archive = packages[y]
+            desc_path, zip_path = Path(temporary)/f"{y}.txt", Path(temporary)/f"{y}.zip"
+            desc_path.write_bytes(manifest)
+            zip_path.write_bytes(archive)
+            # No shell, no package-controlled executable, no fallback.
+            completed = subprocess.run(
+                ["dotnet", str(verifier), str(desc_path), str(zip_path), *layout],
+                check=False, timeout=120)
+            require(completed.returncode == 0, f"Full package check failed for Revit {y}")
+    require(collect(product, run_id, get) == expected,
+            "Evidence changed during full package verification")
+    return packages
 
 
 if __name__ == "__main__":

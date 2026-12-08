@@ -3,14 +3,15 @@ import base64
 import copy
 import io
 import tempfile
+import sys
 import zipfile
 from pathlib import Path
 
 import unified_publication_evidence as m
-from update2_package import sha
+from update2_package import sha, produce
 
 
-def run():
+def run(verifier=None):
     product, commit, v, run_id, attempt = "WFAS_Tools", "a"*40, "5.0.0", 123, 2
     repo = m.REPOS[product]
     run_path = f"actions/runs/{run_id}"
@@ -47,9 +48,14 @@ def run():
     with tempfile.TemporaryDirectory() as tmp:
         bundles = {}
         for y in m.YEARS:
-            archive = b"synthetic inner bytes; full package verifier is separate"
-            desc = ("WFAS-UPDATE-3-RELEASE-1\nv"+v+"\n"+commit+"\n"+
-                    "|".join([product, str(y), v, sha(archive), *["b"*64]*4, "2"])+"\n").encode()
+            stage = Path(tmp)/f"stage-{y}"
+            stage.mkdir()
+            layout = ["Bootstrap.dll", "Loader.dll", "Core.dll", "Product.addin"]
+            for p in layout:
+                (stage/p).write_bytes(b"MZfixture" if p.endswith(".dll") else b"<RevitAddIns/>")
+            archive_path, desc_path = produce(stage, Path(tmp)/f"out-{y}", product, y, v,
+                                             None, commit, 2, *layout, unified=True)
+            archive, desc = archive_path.read_bytes(), desc_path.read_bytes()
             stem = f"{product}-v{v}-Revit{y}"
             out = io.BytesIO()
             with zipfile.ZipFile(out, "w") as z:
@@ -66,6 +72,42 @@ def run():
         approval = {"explicitApproval": True, "liveAccepted": True, "evidence": evidence}
         assert set(m.verify_approved(product, run_id, approval, bundles, get)) == set(m.YEARS)
         print("PASS unified evidence: exact approved four-year artifact set")
+        if verifier:
+            layouts = {y: ["Bootstrap.dll", "Loader.dll", "Core.dll", "Product.addin"] for y in m.YEARS}
+            assert set(m.verify_approved_packages(product, run_id, approval, bundles, layouts, verifier, get)) == set(m.YEARS)
+            print("PASS all four provenance-bound inner ZIPs checked by C# PackageVerifier")
+            wrong = copy.deepcopy(layouts)
+            wrong[2027].append("Unexpected.dll")
+            reject(lambda: m.verify_approved_packages(product, run_id, approval, bundles, wrong, verifier, get),
+                   "last-year wrong layout denies complete approval")
+            # Evidence and outer/inner archive hashes may agree while a package
+            # is not even a valid inner ZIP. Rebuild one synthetic outer artifact
+            # and approve the new evidence to exercise the actual C# gate.
+            path = bundles[2027]
+            original = path.read_bytes()
+            original_row = copy.deepcopy(artifacts[-1])
+            with zipfile.ZipFile(io.BytesIO(original)) as z:
+                stem = f"{product}-v{v}-Revit2027"
+                rows = z.read(stem+"-release.txt").decode("ascii").split("\n")
+            corrupt = b"not an inner ZIP"
+            fields = rows[3].split("|")
+            fields[3] = sha(corrupt)
+            rows[3] = "|".join(fields)
+            out = io.BytesIO()
+            with zipfile.ZipFile(out, "w") as z:
+                z.writestr(stem+"-release.txt", "\n".join(rows).encode("ascii"))
+                z.writestr(stem+".zip", corrupt)
+            data = out.getvalue()
+            path.write_bytes(data)
+            artifacts[-1].update(size_in_bytes=len(data), digest="sha256:"+sha(data))
+            bad_approval = {"explicitApproval": True, "liveAccepted": True,
+                            "evidence": m.collect(product, run_id, get)}
+            assert m.verify_approved(product, run_id, bad_approval, bundles, get)[2027][1] == corrupt
+            reject(lambda: m.verify_approved_packages(product, run_id, bad_approval, bundles, layouts, verifier, get),
+                   "hash-consistent invalid inner ZIP denied")
+            path.write_bytes(original)
+            artifacts[-1].clear()
+            artifacts[-1].update(original_row)
 
         def mutate(obj, field, bad, label):
             old = obj[field]
@@ -111,4 +153,4 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    run(sys.argv[1] if len(sys.argv) == 2 else None)

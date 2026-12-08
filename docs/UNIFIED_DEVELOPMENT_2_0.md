@@ -83,3 +83,9 @@ CI 47984977704 failed in all four policy jobs because the synthetic rerun test o
 ### Literal approval gate
 
 CI 47987387771 passed at 606f73b32a31b5819e7ac2d1be910e8c964b72b3. Reject numeric 1 in place of literal boolean true for both approval flags; add two negative regressions. No publication enabled. New CI pending; full verifier integration and real SMB acceptance remain pending.
+
+## Update 3 full package gate checkpoint
+
+Core CI 48040543130 passed all seven existing jobs, but review found a coverage gap: the Python publication evidence regression script existed and was not called by unified-core-candidate.yml. Previous green CI must not be treated as proof those regressions executed. The workflow now builds the developer-only Update3PackageCheck tool and explicitly runs the evidence suite with the actual C# verifier in every policy job.
+
+The read-only verify_approved_packages adapter first verifies the four original GitHub artifact ZIPs and the exact approved evidence, then gives private temporary copies of the verified descriptor and ZIP bytes to the existing C# PackageVerifier using an independently reviewed local layout for each Revit year. It returns only after all four checks and a fresh evidence recheck. Regressions cover valid producer packages, a wrong fourth-year layout, and an invalid inner ZIP whose digest agrees with the artifact and approved evidence. The checker is an admin/CI tool only, never an employee dependency. This proves layout and integrity, not full PE metadata compatibility, publisher identity or actual Revit acceptance. It does not yet call UnifiedFolderPublisher or expose a live publication command. Product build workflows, actual publication adapter and real SMB acceptance remain pending. New CI must finish before further promotion. No product/main/release changes.
