@@ -1,9 +1,10 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using WFAS.Update;
 
-// Developer/admin-only read-only process. Never installed in Revit.
+// Developer/admin-only verifier and isolated transaction rehearsal. Never installed in Revit.
 // Exact layout is supplied from independently reviewed product sources,
 // not from the package or its manifest. No assembly loading or publication.
 internal static class Program
@@ -25,15 +26,51 @@ internal static class Program
         return bytes;
     }
 
+    // No destination parameter: this is a rehearsal, not a live publisher.
+    // Use an exclusive, newly created private temporary directory and never
+    // load or execute anything contained in the package.
+    private static void Rehearse(UnifiedReleaseDescriptor descriptor, byte[] archive, PackageLayout layout)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "wfas-update3-rehearsal-" + Guid.NewGuid().ToString("N"));
+        if (Directory.Exists(root) || File.Exists(root))
+            throw new IOException("Temporary directory already exists");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var publisher = new UnifiedFolderPublisher(root, descriptor.Product, descriptor.RevitYear);
+            publisher.Publish(descriptor, archive, layout, CancellationToken.None);
+            publisher.Publish(descriptor, archive, layout, CancellationToken.None); // exact retry
+            string target = Path.Combine(root, descriptor.Product, "Revit" + descriptor.RevitYear);
+            string folder = Path.Combine(target, descriptor.Version.ToString(3));
+            string stem = UnifiedReleaseTarget.Stem(descriptor);
+            var pointer = UnifiedReleaseDescriptor.Decode(Read(Path.Combine(target, "latest.txt"), 4096));
+            var saved = UnifiedReleaseDescriptor.Decode(Read(Path.Combine(folder, stem + "-release.txt"), 4096));
+            UnifiedReleaseTarget.RequireSame(descriptor, pointer);
+            UnifiedReleaseTarget.RequireSame(descriptor, saved);
+            var bytes = Read(Path.Combine(folder, stem + ".zip"), PackageVerifier.MaxArchiveBytes);
+            if (!bytes.SequenceEqual(archive)) throw new InvalidDataException("Rehearsed archive differs");
+            saved.Verify(bytes, layout);
+            Console.WriteLine("PASS isolated folder transaction: " + descriptor.Product + " " + descriptor.RevitYear);
+        }
+        finally
+        {
+            Directory.Delete(root, true); // only the unique scratch directory created above
+        }
+    }
+
     private static int Main(string[] args)
     {
         try
         {
+            bool rehearse = args.Length > 0 && args[0] == "--rehearse-folder";
+            if (rehearse) args = args.Skip(1).ToArray();
             if (args.Length < 6 || args.Length > 129)
                 throw new ArgumentException("descriptor archive bootstrap loader core addin [extra...]");
             var layout = new PackageLayout(args[2], args[3], args[4], args[5], args.Skip(6));
             var descriptor = UnifiedReleaseDescriptor.Decode(Read(args[0], 4096));
-            var verified = descriptor.Verify(Read(args[1], PackageVerifier.MaxArchiveBytes), layout);
+            var archive = Read(args[1], PackageVerifier.MaxArchiveBytes);
+            var verified = descriptor.Verify(archive, layout);
+            if (rehearse) Rehearse(descriptor, archive, layout);
             Console.WriteLine("PASS Update3 package layout and integrity: " +
                 verified.Descriptor.Product + " " + verified.Descriptor.RevitYear + " " + verified.Descriptor.Version);
             return 0;

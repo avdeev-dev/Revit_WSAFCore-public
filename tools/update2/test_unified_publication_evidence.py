@@ -4,6 +4,7 @@ import copy
 import io
 import tempfile
 import sys
+from unittest.mock import patch
 import zipfile
 from pathlib import Path
 
@@ -76,10 +77,31 @@ def run(verifier=None):
             layouts = {y: ["Bootstrap.dll", "Loader.dll", "Core.dll", "Product.addin"] for y in m.YEARS}
             assert set(m.verify_approved_packages(product, run_id, approval, bundles, layouts, verifier, get)) == set(m.YEARS)
             print("PASS all four provenance-bound inner ZIPs checked by C# PackageVerifier")
+            # Capture real subprocess calls; no replacement checker or fake success.
+            with patch.object(m.subprocess, "run", wraps=m.subprocess.run) as calls:
+                result = m.rehearse_approved_folder(product, run_id, approval, bundles, layouts, verifier, get)
+                assert result == {"status": "rehearsed-local-only", "years": list(m.YEARS)}
+                modes = ["--rehearse-folder" in c.args[0] for c in calls.call_args_list]
+                assert modes == [False]*4 + [True]*4, modes
+            print("PASS all four full checks before isolated folder rehearsals")
             wrong = copy.deepcopy(layouts)
             wrong[2027].append("Unexpected.dll")
             reject(lambda: m.verify_approved_packages(product, run_id, approval, bundles, wrong, verifier, get),
                    "last-year wrong layout denies complete approval")
+            with patch.object(m.subprocess, "run", wraps=m.subprocess.run) as calls:
+                reject(lambda: m.rehearse_approved_folder(product, run_id, approval, bundles, wrong, verifier, get),
+                       "last-year wrong layout denies all folder transactions")
+                assert len(calls.call_args_list) == 4
+                assert all("--rehearse-folder" not in c.args[0] for c in calls.call_args_list)
+            # Reject changed evidence at the point between full verification and
+            # rehearsal without relying on API network behavior in the fixture.
+            with patch.object(m, "collect", side_effect=[evidence, evidence, evidence, dict(evidence, attempt=99)]) as collect_mock:
+                with patch.object(m.subprocess, "run", wraps=m.subprocess.run) as calls:
+                    reject(lambda: m.rehearse_approved_folder(product, run_id, approval, bundles, layouts, verifier, get),
+                           "changed evidence before rehearsal denied")
+                    assert collect_mock.call_count == 4
+                    assert len(calls.call_args_list) == 4
+                    assert all("--rehearse-folder" not in c.args[0] for c in calls.call_args_list)
             # Evidence and outer/inner archive hashes may agree while a package
             # is not even a valid inner ZIP. Rebuild one synthetic outer artifact
             # and approve the new evidence to exercise the actual C# gate.
