@@ -50,7 +50,7 @@ namespace WFAS.Update.Wpf
         bool rendering,sourceDirty,dark;
         FluentPalette palette;
 
-        static SolidColorBrush Brush(Color c)=>new SolidColorBrush(System.Windows.Media.Color.FromArgb(c.A,c.R,c.G,c.B));
+        static SolidColorBrush Brush(System.Drawing.Color c)=>new SolidColorBrush(System.Windows.Media.Color.FromArgb(c.A,c.R,c.G,c.B));
         static TextBlock Label(string value,double size,bool strong=false)=>new TextBlock{Text=value,FontSize=size,FontWeight=strong?FontWeights.SemiBold:FontWeights.Normal,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,7)};
         static Button MakeButton(string value)=>new Button{Content=value,MinHeight=36,Padding=new Thickness(14,6,14,6),Margin=new Thickness(0,0,8,8),FontSize=13,BorderThickness=new Thickness(1),HorizontalContentAlignment=HorizontalAlignment.Center};
         static Border Card(UIElement child)=>new Border{Child=child,CornerRadius=new CornerRadius(8),BorderThickness=new Thickness(1),Padding=new Thickness(16),Margin=new Thickness(0,0,0,12)};
