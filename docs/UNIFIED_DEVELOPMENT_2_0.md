@@ -103,3 +103,7 @@ The previous CI 48116057392 passed all seven jobs. Added UnifiedLoaderHost as a 
 CI 48117058122 failed all four policy builds due to two compile errors in the new test harness only: redundant ObjectDisposedException catch (subclass of InvalidOperationException) and missing LINQ extension import. Production WFAS.Update library and the other three jobs built successfully. Corrected the test harness without relaxing assertions; rerun required.
 
 CI 48117058122 caught two compile-only defects in UnifiedLoaderHostTests across all four target frameworks: duplicate catch hierarchy and missing LINQ import. Corrected the catch helper to recognize ArgumentNullException and removed the redundant ObjectDisposedException clause. No production code or assertions were relaxed. Rerun at 2606b63e3e9e362ce3cd41981cb3f22ccb0d1ab6.
+
+## Revit Bootstrap integration audit
+
+The new Core host lifecycle bridge passed CI 48117640342 (7/7). A product-source audit found that all three primary employee .addin manifests still point directly to Loader; alternate Update2 manifests point to Bootstrap but standard package builders do not include Bootstrap and continue to copy the primary manifests. Product BootstrapApp implementations still use legacy channel-aware Update2 state. This is a hard integration gate: do not switch employee manifests until product-specific Update3 Bootstrap, package inclusion, seed verification and startup/shutdown tests are complete. Detailed decision and source pins: docs/UPDATE3_REVIT_BOOTSTRAP_INTEGRATION.md. No product files changed.
