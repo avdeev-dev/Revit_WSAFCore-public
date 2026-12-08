@@ -123,3 +123,5 @@ Added a separate WFAS.Update.Wpf project and Update3Window. The new view model h
 ## Update 3 source settings boundary
 
 UnifiedUpdateSource now owns its canonical UTF-8 source-settings codec and validates folder paths through the channel-free folder I/O policy. It no longer constructs or decodes the legacy Update 2 UpdateSource, whose constructor traverses channel-aware code. Regression assertions cover GitHub and folder round-trips, rejection of Alpha as a source mode, and rejection of malformed/legacy settings. This keeps the Update 3 bootstrap dependency boundary independent of Update 2 channel state.
+
+The Update3Window now keeps the current theme if theme persistence fails and explicitly explains that the window must be closed before safe-idle hot activation. This avoids presenting a theme change as saved when its settings write failed and makes the activation precondition visible.

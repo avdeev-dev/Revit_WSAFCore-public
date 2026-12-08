@@ -82,7 +82,7 @@ namespace WFAS.Update.Wpf
             status=Label("",13);storage=Label("",12);lastChecked=Label("",12);previous=Label("",12);
             statusSection.Children.Add(status);statusSection.Children.Add(lastChecked);statusSection.Children.Add(storage);statusSection.Children.Add(previous);root.Children.Add(Card(statusSection));
             rollbackButton=MakeButton("Вернуться к предыдущей версии");root.Children.Add(rollbackButton);
-            root.Children.Add(Label("Обновления применяются в безопасный момент или при следующем запуске Revit.",12));
+            root.Children.Add(Label("Горячая активация выполняется в безопасный момент после закрытия окна; несовместимые обновления применяются при следующем запуске Revit.",12));
             var close=MakeButton("Закрыть");close.HorizontalAlignment=HorizontalAlignment.Right;root.Children.Add(close);
             Content=new ScrollViewer{Content=root,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
             source.SelectionChanged+=(s,e)=>{if(!rendering)sourceDirty=true;folder.Visibility=(source.SelectedItem as string)=="Папка"?Visibility.Visible:Visibility.Collapsed;};
@@ -91,7 +91,7 @@ namespace WFAS.Update.Wpf
             checkButton.Click+=(s,e)=>Run(check);
             installButton.Click+=(s,e)=>{if(MessageBox.Show(this,"Установить проверенное обновление?","WFAS Update",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)Run(install);};
             rollbackButton.Click+=(s,e)=>{if(MessageBox.Show(this,"Вернуть предыдущую проверенную версию?","WFAS Update",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)Run(rollback);};
-            themeButton.Click+=(s,e)=>{dark=!dark;saveDark(dark);ApplyTheme();Render();};close.Click+=(s,e)=>Close();
+            themeButton.Click+=(s,e)=>{bool next=!dark;try{saveDark(next);dark=next;ApplyTheme();Render();}catch(Exception){status.Text="Не удалось сохранить тему.";}};close.Click+=(s,e)=>Close();
             PreviewKeyDown+=(s,e)=>{if(e.Key==System.Windows.Input.Key.Escape){e.Handled=true;Close();}};
             refresh=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};refresh.Tick+=(s,e)=>Render();Closed+=(s,e)=>refresh.Stop();ApplyTheme();Render();refresh.Start();
         }
