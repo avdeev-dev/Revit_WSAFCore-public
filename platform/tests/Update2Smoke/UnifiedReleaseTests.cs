@@ -36,6 +36,15 @@ static class UnifiedReleaseTests
         var text=Encoding.ASCII.GetString(encoded);
         Check(UnifiedReleaseDescriptor.Decode(encoded).Encode().SequenceEqual(encoded), "canonical round trip");
         Check(text.Split('\n')[3].Split('|').Length==9 && !text.Contains("Stable") && !text.Contains("Alpha"), "no channel field");
+        var githubSource=new UnifiedUpdateSource("GitHub");
+        byte[] sourceBytes=githubSource.Encode();
+        Check(UnifiedUpdateSource.Decode(sourceBytes).Mode=="GitHub" &&
+            !Encoding.UTF8.GetString(sourceBytes).Contains("Alpha") &&
+            !Encoding.UTF8.GetString(sourceBytes).Contains("Stable"),"standalone channel-free GitHub source settings");
+        var folderSource=new UnifiedUpdateSource("Folder",folder);
+        Check(UnifiedUpdateSource.Decode(folderSource.Encode()).Folder==Path.GetFullPath(folder),"standalone canonical folder source settings");
+        Reject(()=>new UnifiedUpdateSource("Alpha"),"legacy channel cannot be used as source mode");
+        Reject(()=>UnifiedUpdateSource.Decode(Encoding.UTF8.GetBytes("GitHub\nlegacy-folder\nextra\n")),"legacy source payload rejected");
         Check(active.Tag=="v5.0.0" && active.Key=="5.0.0-"+H('a'), "channel-free tag and key");
         Reject(()=>UnifiedReleaseDescriptor.Decode(Encoding.ASCII.GetBytes(text.Replace("v5.0.0\n","v5.0.0-alpha\n"))),"prerelease tag rejected");
         Reject(()=>UnifiedReleaseDescriptor.Decode(Encoding.ASCII.GetBytes(text.Replace("|2024|","|02024|"))),"noncanonical year rejected");

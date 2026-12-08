@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -154,23 +155,34 @@ namespace WFAS.Update
         public void Dispose(){}
     }
 
-    // Explicit source configuration is retained; there is no channel field.
-    // Reuse the existing source-settings codec, not its legacy Open method.
+    // Independent canonical source settings. No Update 2 codec or channel dependency.
     public sealed class UnifiedUpdateSource
     {
-        readonly UpdateSource settings;
-        public string Mode=>settings.Mode;
-        public string Folder=>settings.Folder;
+        readonly string mode,folder;
+        public string Mode=>mode;
+        public string Folder=>folder;
         public UnifiedUpdateSource(string mode,string folder="")
-        { settings=new UpdateSource(mode,folder); }
+        {
+            if(mode!="GitHub"&&mode!="Folder")throw new ArgumentException("Update source mode.",nameof(mode));
+            if(mode=="Folder"){
+                folder=(folder??"").Trim();
+                if(folder.Any(char.IsControl))throw new ArgumentException("Invalid update folder path.",nameof(folder));
+                this.folder=FolderReleaseIo.Root(folder);
+            }else this.folder="";
+            this.mode=mode;
+        }
         public IUnifiedReleaseClient Open(string product,int year)
             =>Mode=="Folder"?(IUnifiedReleaseClient)new UnifiedFolderReleaseClient(Folder,product,year):
                 new UnifiedGitHubReleaseClient(product,year);
-        public byte[] Encode()=>settings.Encode();
+        public byte[] Encode()=>new UTF8Encoding(false,true).GetBytes(Mode+"\n"+Folder+"\n");
         public static UnifiedUpdateSource Decode(byte[] bytes)
         {
-            var s=UpdateSource.Decode(bytes);
-            return new UnifiedUpdateSource(s.Mode,s.Folder);
+            if(bytes==null||bytes.Length>4096)throw new InvalidDataException("Update source settings size.");
+            var rows=new UTF8Encoding(false,true).GetString(bytes).Split('\n');
+            if(rows.Length!=3||rows[2]!="")throw new InvalidDataException("Update source settings format.");
+            var source=new UnifiedUpdateSource(rows[0],rows[1]);
+            if(!source.Encode().SequenceEqual(bytes))throw new InvalidDataException("Noncanonical update source settings.");
+            return source;
         }
     }
 }

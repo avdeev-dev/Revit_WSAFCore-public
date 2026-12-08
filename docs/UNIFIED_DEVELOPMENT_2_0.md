@@ -119,3 +119,7 @@ Product integration branch HEAD: `46e34c6d7e90ebfb12dcfd94e73da57bdd0558af`, ver
 ## Channel-free Update 3 Fluent WPF window
 
 Added a separate WFAS.Update.Wpf project and Update3Window. The new view model has no channel or branch properties and the window contains no Alpha/Stable controls. It uses the shared WFAS.UI Fluent palette, a user-selectable light/dark theme, and host-supplied theme persistence callbacks. The window remains presentation-only: update discovery, package verification, install, rollback, source persistence and theme persistence are all supplied by the product adapter. Legacy UpdateWindow remains unchanged for Update 2 clients. The Core candidate CI now builds the new WPF project for net48, net8.0-windows and net10.0-windows through the corresponding Revit target matrix. This is a shared UI component only; no product Bootstrap currently references or ships it. Build verification is not visual acceptance on Revit or mixed-DPI displays.
+
+## Update 3 source settings boundary
+
+UnifiedUpdateSource now owns its canonical UTF-8 source-settings codec and validates folder paths through the channel-free folder I/O policy. It no longer constructs or decodes the legacy Update 2 UpdateSource, whose constructor traverses channel-aware code. Regression assertions cover GitHub and folder round-trips, rejection of Alpha as a source mode, and rejection of malformed/legacy settings. This keeps the Update 3 bootstrap dependency boundary independent of Update 2 channel state.
