@@ -20,7 +20,7 @@ For each inspected product, the root/primary .addin manifest points directly to 
 4. The selected Loader must be checked against the exact descriptor and expected product assembly identity; its Core identity/hash must be confirmed before successful startup acknowledgement. No fallback to a second Loader in the same process after partial activation.
 5. The product host retains `UnifiedLoaderHost` for the whole Revit process. Its `OnShutdown` is called only after product Loader shutdown completes, releasing the pin afterwards.
 6. Product build scripts must include Bootstrap and the new .addin manifest, package the exact initial seed descriptor/archive for first installation, and verify all files. Build all target frameworks: Revit 2024 net48, 2025/2026 net8.0-windows, 2027 net10.0-windows.
-7. Update UI and source selection must be migrated to channel-free Update3 before replacing the old employee manifest. The existing Update2 Bootstrap UI cannot be shipped unchanged because it still exposes Alpha/Stable and writes legacy state.
+7. A channel-free Update3 UI and source selection are now integrated in the WFAS_Tools 4.7.9 pilot. PBCord and WFAS_Calculations must receive their own product-specific adapters before any product manifest is changed. Existing Update2 Bootstrap UI must not be shipped unchanged because it exposes Alpha/Stable and writes legacy state.
 8. Add automated manifest/package checks and per-year startup tests first; then conduct real Revit startup, hot update, restart, rollback and shutdown acceptance. CI compilation is not Revit acceptance.
 
 ## Core lifecycle component
@@ -29,10 +29,22 @@ For each inspected product, the root/primary .addin manifest points directly to 
 
 ## Safety boundary
 
-The WFAS_Tools 4.7.9 engineering source was merged into `dev/unified-development-2.0` through PR #1, merge commit `48b6b767cf5d343770ad97da330b656b8bf7fa97`; integration CI 48118463440 passed 5/5 and the original source branch remains intact. No Update3 product adapter or root employee manifest switch has been implemented. No public product release, main promotion, live GitHub release or SMB publication has been performed.
+The WFAS_Tools 4.7.9 engineering source was merged into `dev/unified-development-2.0` through PR #1, merge commit `48b6b767cf5d343770ad97da330b656b8bf7fa97`; integration CI 48118463440 passed 5/5 and the original source branch remains intact. A product-specific Update3 adapter and first-install pilot now exist in the same development branch. The active root employee manifest remains unchanged. No public product release, main promotion, live GitHub release or SMB publication has been performed.
 
-## WFAS_Tools pilot implementation checkpoint
+## WFAS_Tools Update3 adapter checkpoint — 2026-12-08
 
-At Tools integration HEAD `46e34c6d7e90ebfb12dcfd94e73da57bdd0558af`, added `src/Bootstrap/Update3/VKiPT.Utilities.Bootstrap.Update3.csproj` and `UnifiedBootstrapApp`. The Core Update source from `2c001f956e92c44509e554c48f21eed6ff3f8283` is pinned and vendored in a separate `WFAS.Update3` namespace so legacy Update2 types remain isolated. The pilot app verifies and seeds the channel-free initial package, validates Loader/Core identities, invokes the Loader on Revit startup, confirms only after successful Loader startup, retains the version pin for the Revit session and releases it after successful Loader shutdown. Partial activation does not load a fallback in the same process.
+Current Tools branch: `dev/unified-development-2.0`, HEAD `60126fc9c3ef16168f5f407bd5cbfc3a96fc4f72`, product version 4.7.9. The product pins Core source `c34d0d2b8f500842f62bb9fb741ab45b64e2e352` and vendors the shared source into a separate `WFAS.Update3` namespace. The primary employee `.addin` remains unchanged; the pilot uses `tools/update3/VKiPT_Utilities.addin`.
 
-Added `tools/update3/pack.py`, deterministic descriptor/ZIP regression tests, a C# verification runner using the exact vendored verifier source, a PowerShell-free `install-full.bat`, and a full-install packaging script. The unified-candidate workflow no longer invokes the old Alpha/Update2 panehost build; the new first-install package is its only product distribution artifact. CI 48122929987 passed all five jobs and generated four first-install pilot artifacts. The manifest is still separate from the active root employee manifest. Update UI displays a pilot notice; hot update, downloads and rollback UI are not connected. Do not distribute to employees or switch the primary manifest before real Revit acceptance and the new UI are complete.
+The Bootstrap now:
+- owns the Revit entry point for the pilot manifest and validates the Revit year;
+- verifies the initial seed package, Bootstrap hash, exact Loader/Core identities and installed manifest;
+- calls `UnifiedBootstrapCoordinator` and acknowledges startup only after Loader startup and Update3 hot-contract registration succeed;
+- retains the host version pin for the Revit process and releases it only after successful Loader shutdown;
+- loads the Update3 Fluent WPF window with persistent light/dark theme, GitHub or folder source selection, status, storage and rollback controls;
+- checks the single latest GitHub release or the administrator's network-folder pointer, verifies descriptor/archive/tag commit and stages the exact package;
+- uses the existing Loader metadata gate for safe-idle core hot activation, defers incompatible Loader/dependency changes to next Revit start, and supports previous-version rollback;
+- reports a 50 MiB soft storage target without deleting active, previous, pending or trial-protected versions.
+
+Core CI `48128814200` passed the source-settings codec regression suite; Core CI `48130331789` passed 7/7 jobs (four Revit target policy builds, Command Strip and Docking checks). Tools CI `48130740633` passed 5/5 jobs (Revit 2024–2027 first-install builds plus UI audit) and produced four artifacts: `Tools-Update3-FirstInstall-Revit2024` through `Revit2027`. The Revit 2024 package was downloaded and independently checked: all eight inner package SHA256 entries match; no EXE is included.
+
+This remains a clean-profile first-install pilot, not an update/repair path for an existing installation. The BAT intentionally refuses to overwrite an existing WFAS install, legacy store, global install or Command Strip prototype. No live Revit startup, ribbon command invocation, network release download, hot activation, next-start update, rollback, shutdown or mixed-DPI visual acceptance has been performed. Do not distribute to employees or switch the primary manifest until those tests pass.
