@@ -1,5 +1,17 @@
 # WFAS Core — project context
 
+## Current product source baseline — 2026-12-08 (supersedes historical table above)
+
+| Product | Integration branch | Owner-confirmed version | Current source SHA |
+|---|---|---:|---|
+| WFAS_Tools | `dev/unified-development-2.0` | 4.7.9 | `48b6b767cf5d343770ad97da330b656b8bf7fa97` |
+| WFAS_Calculations | `dev/unified-development-2.0` | 0.6.8 | `b414cf23517ab2571a1897da8f67924566e56272` |
+| PBCord | `dev/unified-development-2.0` | 0.7.24 | `648bbbd4c29701a70bf0a72f38a745edb90cf897` |
+| WFAS_Core | `dev/unified-development-2.0` | 0.1.0 | `20aa9c37bb1d1e1216f2cba3de16130ca77ab14a` |
+
+WFAS_Tools 4.7.9 was integrated through PR #1 with a merge commit; its source branch remains intact. Do not treat the old 4.5.x / 0.7.x / 0.6.6 table below as current. Product version resets (Tools 5.0.0, Calculations 1.0.0, PBCord 1.0.0) remain target versions only after Update3 integration and acceptance. The products retain independent source, versioning, installation identities and release cadence.
+
+
 Updated: 2026-12-04
 
 ## Purpose and boundaries

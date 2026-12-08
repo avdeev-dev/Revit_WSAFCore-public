@@ -6,11 +6,11 @@ Status: Core lifecycle bridge is implemented and CI-verified. Product Revit entr
 
 Pinned source revisions inspected:
 
-- WFAS_Tools 4.7.9 WIP: `avdeev-dev/Revit_WSAFTools-public`, `dev/update-2.3-multiribbon-4.7.0`, `5f4aa96dc29a368d51ad9b2bbc69cb3f55cbb69b`; build CI 48027017430, 5/5 jobs.
+- WFAS_Tools 4.7.9: merged into `dev/unified-development-2.0` at `48b6b767cf5d343770ad97da330b656b8bf7fa97` from source `dev/update-2.3-multiribbon-4.7.0` / `5f4aa96dc29a368d51ad9b2bbc69cb3f55cbb69b`; source CI 48027017430, 5/5 jobs; integration CI 48118463440 pending at the time of this note.
 - PBCord 0.7.24: `avdeev-dev/Revit_PBCord-public`, `dev/unified-development-2.0`, `648bbbd4c29701a70bf0a72f38a745edb90cf897`; CI 48074045762, 4/4 jobs.
 - WFAS_Calculations 0.6.8: `avdeev-dev/Revit_WSAFCalculations-public`, `dev/unified-development-2.0`, `b414cf23517ab2571a1897da8f67924566e56272`.
 
-For each inspected product, the root/primary .addin manifest points directly to its Loader assembly and class. A secondary manifest under `tools/update2/` points to BootstrapApp, but the normal `tools/ci-build.ps1` path copies the root manifest and builds/packages the product Core and Loader; it does not package the Bootstrap assembly. Therefore the currently generated employee package does not activate the BootstrapApp entry point. The product BootstrapApp sources exist, but they still implement legacy Update2 channel-aware state, not Update3.
+For each inspected product, the root/primary .addin manifest points directly to its Loader assembly and class. A secondary manifest under `tools/update2/` points to BootstrapApp. The normal `tools/ci-build.ps1` path copies the root manifest and builds/packages the product Core and Loader; it does not package the Bootstrap assembly. WFAS_Tools 4.7.9 additionally has a separate WIP Revit 2024 full-install BAT path under `tools/update2/panehost/` which does include Bootstrap, seed descriptor/archive and alternate manifest, and has a clean-profile installer smoke test. That path is explicitly Alpha/Update2 and is not suitable for employees under the new plan. PBCord and Calculations have alternate Update2 manifests, but their normal package builders still use the primary Loader manifest. Thus no current standard employee package is yet wired to channel-free Update3. The product BootstrapApp sources exist, but they still implement legacy Update2 channel-aware state, not Update3.
 
 ## Decision
 
@@ -29,4 +29,4 @@ For each inspected product, the root/primary .addin manifest points directly to 
 
 ## Safety boundary
 
-No root .addin, employee installation package, product release, main branch or old branch was modified in this source audit. No live GitHub release or SMB publication has been performed.
+The WFAS_Tools 4.7.9 WIP source was merged into its integration branch through PR #1; no Update3 product adapter, root employee manifest switch, public product release or main promotion has been performed. The source branch remains intact. No live GitHub release or SMB publication has been performed.

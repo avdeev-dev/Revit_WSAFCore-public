@@ -15,9 +15,9 @@ The 30 added files match original blobs exactly. Update 2.1 documentation contai
 
 ## Product candidates (reference pins; no product source changes here)
 
-- WFAS_Tools 4.7.8: `008ccd0f60bf87462ac16208b1da05877d03448d`.
-- WFAS_Calculations 0.6.8: `14fe90597cd43397b9e599b823b194209090e025`.
-- PBCord 0.7.11 Alpha, published ceiling-visible-category fix: `ada2d8024ff1a5d0e2d729acae93cb2c4a5a4fc3`. Preserve this engineering baseline; compare alternate diagnostics separately without replacing the accepted source choice. Live ceiling detection remains a separate test.
+- WFAS_Tools 4.7.9: integration branch `dev/unified-development-2.0`, merge commit `48b6b767cf5d343770ad97da330b656b8bf7fa97` (merged from WIP source branch; candidate CI 48118463440 pending at documentation time). The three source commits and the independent unified-baseline commit are preserved.
+- WFAS_Calculations 0.6.8: integration branch `dev/unified-development-2.0`, `b414cf23517ab2571a1897da8f67924566e56272`.
+- PBCord 0.7.24: integration branch `dev/unified-development-2.0`, `648bbbd4c29701a70bf0a72f38a745edb90cf897`. This is the owner-confirmed current baseline; do not revert to 0.7.11.
 
 Revalidate all refs before integration. Product versions, loader and Bootstrap identities and independent installation stores remain unchanged by this Core checkpoint.
 
