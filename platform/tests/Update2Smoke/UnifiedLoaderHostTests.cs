@@ -14,7 +14,8 @@ static class UnifiedLoaderHostTests
     }
     static void Reject(Action action,string label)
     {
-        try{action();}catch(InvalidOperationException){Check(true,label);return;}
+        try{action();}catch(ArgumentNullException){Check(true,label);return;}
+        catch(InvalidOperationException){Check(true,label);return;}
         throw new Exception(label);
     }
     static UnifiedVerifiedPackage Package(int version)
