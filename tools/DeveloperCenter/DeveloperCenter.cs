@@ -1252,6 +1252,111 @@ partial class Center : Window {
    string request=PublishToolsRequest(root,zip,h,v,stage=>{CheckPackage(stage,0,y,v);Need(Hash(installed)==Hash(Path.Combine(stage,ManagedFiles[0][1])),"Загрузчик изменился. Требуется полная установка при закрытом Revit.");},"Alpha",(stage,job,id,copy)=>CreateSimpleApproval("WFAS_Tools",y,"Alpha",id,copy,installed,core,Path.Combine(stage,@"WFAS_Tools\VKiPT.Utilities.Core.dll"),root));
    Log("WFAS_Tools: запрос "+request+" / Alpha "+v+" / Revit "+y+". Это очередь, не подтверждение установки.");
  }
+
+ static string CalculationsHotRoot(string year){
+   Need(Years.Contains(year),"Неверный год Revit");
+   return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WFAS_Calculations","HotUpdate",year);
+ }
+ static string CalculationsActiveCorePath(string year,string installed){
+   string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WFAS_Calculations","releases",year);
+   string state=Path.Combine(root,"state.txt");SafePath(root);
+   if(!File.Exists(state))return installed;
+   SafePath(state);var rows=File.ReadAllLines(state,Encoding.ASCII);
+   Need(rows.Length==3&&rows[0]=="WFAS-CALC-STATE-1"&&rows[1].Length>0,"Некорректное состояние активной версии WFAS_Calculations");
+   if(rows[1]=="@installed")return installed;
+   Need(!Path.IsPathRooted(rows[1])&&!rows[1].Contains(".."),"Небезопасный указатель активной версии");
+   string active=Path.GetFullPath(Path.Combine(root,rows[1].Replace('/',Path.DirectorySeparatorChar)));
+   Need(SameOrChild(active,root)&&File.Exists(active),"Активное ядро WFAS_Calculations не найдено");
+   string ready=Path.Combine(Path.GetDirectoryName(active),"ready.txt");SafePath(ready);
+   Need(File.Exists(ready),"Нет маркера активного ядра");
+   var marker=File.ReadAllLines(ready,Encoding.ASCII);
+   Need(marker.Length==3&&marker[0]=="WFAS-CALC-HOT-1"&&marker[2]==Hash(active)&&
+     System.Reflection.AssemblyName.GetAssemblyName(active).Version==new Version(marker[1]+".0"),"Активное ядро не совпадает с маркером версии");
+   return active;
+ }
+ static void EnsureCalculationsQueueAvailable(string root){
+   string pending=Path.Combine(root,"pending.txt");SafePath(pending);
+   if(!File.Exists(pending))return;
+   var rows=HotLines(ReadHotSmall(pending));Guid id=Guid.Empty;Version version;
+   Need(rows.Length==5&&Guid.TryParseExact(rows[0],"N",out id)&&id!=Guid.Empty&&
+     Regex.IsMatch(rows[1],@"\A[0-9A-F]{64}\z")&&Regex.IsMatch(rows[2],@"\A[0-9A-F]{64}\z")&&
+     Version.TryParse(rows[3],out version)&&version.Revision==-1&&version.ToString(3)==rows[3]&&
+     (rows[4]=="Alpha"||rows[4]=="Stable"),"Некорректный запрос WFAS_Calculations");
+   string ack=Path.Combine(root,"status_"+id.ToString("N")+".txt");SafePath(ack);
+   Need(File.Exists(ack),"Дождитесь обработки предыдущего горячего обновления WFAS_Calculations");
+   var result=HotLines(ReadHotSmall(ack));
+   Need(result.Length==4&&result[1]==rows[3]&&result[2]==rows[1]&&
+     (result[0]=="activated"||result[0]=="failed"),"Подтверждение WFAS_Calculations не соответствует запросу");
+ }
+ static void PublishCalculationsPointer(string root,string id,string coreHash,string packageHash,string version,string channel){
+   string pending=Path.Combine(root,"pending.txt"),temp=Path.Combine(root,"pending_"+id+".tmp");
+   File.WriteAllLines(temp,new[]{id,coreHash,packageHash,version,channel},Encoding.ASCII);
+   if(File.Exists(pending))File.Replace(temp,pending,null);else File.Move(temp,pending);
+ }
+ void QueueCalculationsHot(string zip,string h,string y,string v,string channel){
+   Need(channel=="Alpha"||channel=="Stable","Неверный канал WFAS_Calculations");
+   Need(Hash(zip)==h,"ZIP изменился после проверки");RequireExpectedName(zip,1,y,v);ConflictCheck(1,y);
+   string addinRoot=AddinRoot(y),loader=Path.Combine(addinRoot,ManagedFiles[1][1]),installedCore=Path.Combine(addinRoot,ManagedFiles[1][0]);
+   string manifest=Path.Combine(addinRoot,ProductFolders[1]+".addin");
+   SafePath(loader);SafePath(installedCore);SafePath(manifest);
+   Need(File.Exists(loader)&&File.Exists(installedCore)&&File.Exists(manifest),"Сначала полностью установите WFAS_Calculations для выбранного года.");
+   string active=CalculationsActiveCorePath(y,installedCore);
+   Need(new Version(v+".0")>System.Reflection.AssemblyName.GetAssemblyName(active).Version,"Выбранная версия WFAS_Calculations не новее активного ядра.");
+   string root=CalculationsHotRoot(y);SafePath(root);Directory.CreateDirectory(root);
+   string lockPath=Path.Combine(root,"publish.lock");SafePath(lockPath);
+   using(var lease=new FileStream(lockPath,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
+     EnsureCalculationsQueueAvailable(root);
+     string id=Guid.NewGuid().ToString("N"),job=Path.Combine(root,id),stage=Path.Combine(job,"verify");
+     bool published=false;
+     try{
+       Directory.CreateDirectory(stage);
+       ExtractChecked(zip,stage,product:1,revitYear:y);CheckPackage(stage,1,y,v);
+       string candidateLoader=Path.Combine(stage,ManagedFiles[1][1]),candidateCore=Path.Combine(stage,ManagedFiles[1][0]);
+       string candidateManifest=Path.Combine(stage,ProductFolders[1]+".addin");
+       Need(Hash(loader)==Hash(candidateLoader),"Загрузчик изменился. Требуется полная установка при закрытом Revit.");
+       Need(Hash(manifest)==Hash(candidateManifest),"Манифест Revit изменился. Требуется полная установка.");
+       string packageCopy=Path.Combine(job,"package.zip");File.Copy(zip,packageCopy,false);
+       CreateSimpleApproval("WFAS_Calculations",y,channel,id,packageCopy,loader,active,candidateCore,root);
+       string coreCopy=Path.Combine(job,"WFAS.Calculations.Core.dll");File.Copy(candidateCore,coreCopy,false);
+       string coreHash=Hash(coreCopy).ToUpperInvariant(),packageHash=Hash(packageCopy).ToUpperInvariant();
+       Directory.Delete(stage,true);
+       PublishCalculationsPointer(root,id,coreHash,packageHash,v,channel);
+       published=true;
+       Log("WFAS_Calculations: WFAS-SIMPLE-1 запрос "+v+" / "+y+" / "+channel+"; ID "+id+". Ожидается подтверждение Revit.");
+     }finally{if(!published&&Directory.Exists(job))Directory.Delete(job,true);}
+   }
+ }
+ void QueueSelectedCalculationsHot(){
+   Need(ReadyForSelection()&&CalculationsHotAllowed(projectIndex,readyChannel,readyCommit,readyRun),"Выберите проверенную Alpha-сборку WFAS_Calculations из GitHub Actions.");
+   string zip=readyZip,h=readyHash,y=readyYear,v=readyVersion,sha=readyCommit,run=readyRun,channel=readyChannel;
+   if(!Confirm("Отправить "+channel+" "+v+" для Revit "+y+" в очередь текущего пользователя? Revit проверит точные байты, активирует ядро в безопасный Idling и сохранит предыдущую версию для отката."))return;
+   RunWork(()=>{
+     string r="avdeev-dev/"+RepoNames[1];VerifyRun(r,run,"alpha",sha);
+     Need(VersionAt(r,sha)==v,"Версия WFAS_Calculations изменилась после выбора сборки");
+     QueueCalculationsHot(zip,h,y,v,channel);
+   },false);
+ }
+ static string CalculationsHotStatusText(string root){
+   string pending=Path.Combine(root,"pending.txt");
+   if(!File.Exists(pending))return "Запросов горячего обновления WFAS_Calculations нет.";
+   var rows=HotLines(ReadHotSmall(pending));Guid id=Guid.Empty;
+   Need(rows.Length==5&&Guid.TryParseExact(rows[0],"N",out id),"Некорректный запрос WFAS_Calculations");
+   string ack=Path.Combine(root,"status_"+id.ToString("N")+".txt");
+   if(!File.Exists(ack))return "Пакет "+rows[3]+": в очереди. Ожидается безопасный Idling в Revit.";
+   var result=HotLines(ReadHotSmall(ack));
+   Need(result.Length==4&&result[1]==rows[3]&&result[2]==rows[1]&&(result[0]=="activated"||result[0]=="failed"),"Подтверждение WFAS_Calculations не соответствует запросу");
+   return result[0]=="activated"?"Revit подтвердил горячую активацию "+result[1]+". Предыдущая версия доступна для отката. "+result[3]:"Горячая активация "+result[1]+" не выполнена. "+result[3];
+ }
+ void RefreshCalculationsHotStatus(){
+   if(projectIndex!=1)return;
+   try{calcHotSummary.Text=CalculationsHotStatusText(CalculationsHotRoot(year.SelectedItem as string));}
+   catch(Exception ex){calcHotSummary.Text="Очередь: "+ex.Message;}
+ }
+ void ShowCalculationsHotStatus(){
+   if(projectIndex!=1)return;
+   RefreshCalculationsHotStatus();MessageBox.Show(this,calcHotSummary.Text,"WFAS_Calculations — Hot Update Simple");
+ }
+
  void CreateSimpleApproval(string product,string y,string channel,string id,string package,string loader,string active,string candidate,string root){
    string exe=Path.Combine(home,@"runtime\MetadataApproval\MetadataApproval.exe");
    Need(File.Exists(exe),"Не найден встроенный WFAS MetadataApproval. Пересоберите полный Portable Developer Center.");
