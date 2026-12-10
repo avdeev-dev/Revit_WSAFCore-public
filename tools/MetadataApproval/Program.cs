@@ -38,7 +38,7 @@ internal static class Program
     }
     static void RequirePackageCore(string zipPath,string product,byte[] candidate)
     {
-        string expected=product=="WFAS_Tools"?"VKiPT_Utilities/VKiPT.Utilities.Core.dll":"PBCord/PBCord.dll";
+        string expected=product=="WFAS_Tools"?"WFAS_Tools/VKiPT.Utilities.Core.dll":product=="PBCord"?"PBCord/PBCord.dll":product=="WFAS_Calculations"?"WFAS_Calculations/WFAS.Calculations.Core.dll":"";
         using(var zip=ZipFile.OpenRead(zipPath))
         {
             var entries=zip.Entries.Where(x=>string.Equals(x.FullName.Replace('\\','/'),expected,StringComparison.Ordinal)).ToArray();
