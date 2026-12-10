@@ -12,10 +12,11 @@ Status: candidate only. No Stable release, tags, live Revit activation or employ
 ## Calculations CI evidence
 
 - Source branch: `dev/unified-development-2.0`.
-- Update 2.1 candidate workflow: [run 48570514442](https://github.com/avdeev-dev/Revit_WSAFCalculations-public/actions/runs/48570514442), 4/4 Revit target jobs passed (2024–2027).
-- The workflow built Bootstrap, Loader and Core, validated the actual product PE metadata and package layout, tested sequential compatible Core-only versions, safe-idle policy, rollback and WPF smoke. Revit 2024's net48 metadata bridge was built and exercised in the isolated smoke host.
+- Initial Update 2.1 candidate workflow [run 48570514442](https://github.com/avdeev-dev/Revit_WSAFCalculations-public/actions/runs/48570514442) passed 4/4 Revit targets before CMD-guide packaging.
+- Current guide-bearing Update 2.1 workflow [run 48573881992](https://github.com/avdeev-dev/Revit_WSAFCalculations-public/actions/runs/48573881992) passed 4/4 Revit targets (2024–2027). Artifacts: Revit 2024 `16417498905`, 2025 `16416794879`, 2026 `16417394316`, 2027 `16419386200`.
+- The workflow built Bootstrap, Loader and Core; validated actual product PE metadata, package layout, exact SHA256 inventory, CMD clean-install and legacy migration guide order, sequential compatible Core-only versions, safe-idle policy and rollback. WPF smoke also rendered all eight Fluent ribbon icons in 16/32 px and light/dark themes, and verified the hot-update explanation and full-migration warning. Revit 2024's net48 metadata bridge was built and exercised in the isolated smoke host.
 - This is CI evidence only. No actual Revit process, live hot activation, clean employee workstation or manual rollback has been accepted.
-- The candidate migration artifact now includes plain-text CMD guides for clean first install and one-time migration from the legacy direct Loader. EmployeeRollout remains false. The current guide-bearing artifacts are pending a fresh CI run after the latest documentation/build changes.
+- Migration artifacts include plain-text CMD guides for clean first install and one-time migration from the legacy direct Loader. EmployeeRollout remains false.
 
 ## Shared runtime rules
 
