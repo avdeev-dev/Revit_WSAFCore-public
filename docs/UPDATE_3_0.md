@@ -31,9 +31,9 @@
 - Не выполнять тихий downgrade или silent install.
 
 ## Product status
-- WFAS_Tools: Update3 candidate, CMD first-install guide and package workflow present; ToolsRegistry integration is in progress.
-- PBCord: Update3 first-install candidate and 4-year CI present; ToolsRegistry integration is in progress.
-- WFAS_Calculations: still on Update2.1 candidate; Update3 first-install and migration are not complete. This blocks unified employee rollout.
+- WFAS_Tools: Update3 candidate and CMD first-install workflow present; ToolsRegistry integrated. Its versioned hot path now uses package SHA/identity checks and runtime command validation, without MetadataWorker or PEReader.
+- PBCord: Update3 CMD first-install candidate present; ToolsRegistry integrated. PortRuntime hot path now uses the same simple hash/version/command validation.
+- WFAS_Calculations: ToolsRegistry integrated; Update3 CMD first-install workflow has been added and is under CI validation. Migration from the active Update2.1 route and live acceptance remain incomplete. This blocks unified employee rollout.
 
 ## Acceptance
 Для каждого продукта и Revit 2024–2027 проверить clean install, correct .addin, package/hash checks, GitHub/network update, safe Hot Update Simple, busy fallback, rollback, совместную загрузку и сохранность пользовательских настроек/моделей. CI не заменяет live Revit acceptance.

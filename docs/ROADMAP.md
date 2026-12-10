@@ -1,8 +1,8 @@
 # WFAS Unified Development 2.0 / Update 3.0 — дорожная карта
 
 1. Синхронизировать Core и продуктовую документацию с одной main и отказом от Alpha/Stable branches/channels.
-2. Внедрить общий ToolsRegistry contract во все три продукта, сохранив продуктовые каталоги и права.
-3. Унифицировать channel-free Update 3.0 Bootstrap/Loader/version-store/publisher contracts.
+2. [x] Внедрить общий ToolsRegistry contract во все три продукта, сохранив продуктовые каталоги и права. Кандидатные адаптеры добавлены; подтвердить их отдельными CI и live Revit checks.
+3. [ ] Завершить интеграцию channel-free Update 3.0 Bootstrap/Loader/version-store/publisher contracts; общие source snapshots уже совпадают и привязаны к Core commit d3bb31870f36d90076599ba5640df67ca7033c76.
 4. Завершить CMD-only first install для каждого продукта; на ПК сотрудника не запускать BAT/EXE/PowerShell и не требовать Git/SDK.
 5. Перевести WFAS_Calculations с Update 2.1 на Update 3.0; не мигрировать старое хранилище, использовать clean install.
 6. Удалить из нового пути Update2 channel selectors, Alpha/Stable workflows, scripts и UI. Исторические Update2 материалы пометить legacy.

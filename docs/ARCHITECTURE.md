@@ -34,12 +34,12 @@ WFAS_Tools — автоматизация инженерного проекти�
 - Fluent WPF/MVVM, единые токены, иконки, DPI и темы.
 
 ## Update 3.0
-Общий проект WFAS.Update содержит channel-free wire descriptor, Bootstrap/Loader host lifecycle, version store, package verification и Folder Publisher. Внешний descriptor не содержит channel или branch selector; внутренние legacy Update2-типы не должны попадать в новую схему публикации.
+Общий source snapshot WFAS.Update3 содержит channel-free wire descriptor, Bootstrap/Loader host lifecycle, version store и package verification. WFAS.Update2.1 snapshot сохранён отдельно только для traceability legacy. Старый WFAS.Update project не является новым клиентским Update3 контрактом. Внешний descriptor не содержит channel или branch selector; внутренние legacy Update2-типы не должны попадать в новую схему публикации.
 
 Текущая кандидатная интеграция:
 - WFAS_Tools и PBCord имеют собственные Update 3 Bootstrap/Loader adapters.
 - WFAS_Calculations пока использует Update 2.1 path; его миграция на общий Update 3.0 — открытый блокер.
 - CMD first-install contract: текстовые команды ручного ввода, без BAT/EXE/PowerShell/Git/SDK на ПК сотрудника.
 - Update 2.x store не мигрируется. Если preflight обнаруживает старую установку/хранилище, установка останавливается; автоматическое удаление или перезапись запрещены.
-- Hot Update Simple только при подтверждённой совместимости и безопасном Revit idle; иначе next-start.
+- Hot Update Simple только при проверенных SHA256/AssemblyName и доступности команд после runtime activation; без MetadataWorker/PEReader. При несовместимости или занятом Revit — next-start.
 - SHA256 — целостность, не независимая аутентификация издателя. Внешняя подпись/ключевая инфраструктура не входит в согласованный объём.

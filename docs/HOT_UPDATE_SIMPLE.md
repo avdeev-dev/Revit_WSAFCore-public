@@ -1,6 +1,6 @@
 # ТЕКУЩАЯ ПОЛИТИКА WFAS — 2026-12-10
 
-Владелец отменил Alpha/Stable branches и каналы обновления. Одна main на продукт, один поток публикации. ToolsRegistry: Stable / Experimental / Service / Retired; Stable — только статус функции. Update 3.0 channel-free. WFAS_Calculations пока не переведён с Update 2.1 и является блокером общего rollout. Все более старые Alpha/Stable сведения ниже — исторические и superseded; не использовать их как действующую политику.
+Владелец отменил Alpha/Stable branches и каналы обновления. Одна main на продукт, один поток публикации. ToolsRegistry: Stable / Experimental / Service / Retired; Stable — только статус функции. Update 3.0 channel-free. WFAS_Calculations пока не переведён с Update 2.1 и является блокером общего rollout. В Update 3.0 Hot Update Simple не использует MetadataWorker, Metadata48 или PEReader: пакет проверяется по SHA256 и AssemblyName/Version, затем runtime проверяет набор команд при активации. Legacy Update2 code remains isolated and is not the new employee path. Все более старые Alpha/Stable сведения ниже — исторические и superseded; не использовать их как действующую политику.
 
 # WFAS Hot Update Simple — current product candidate status (2026-12-10)
 
