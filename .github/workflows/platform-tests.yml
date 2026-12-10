@@ -1,5 +1,9 @@
 name: Platform tests
 on:
+  push:
+    branches:
+      - main
+      - dev/unified-development-2.0
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +21,7 @@ jobs:
       - run: dotnet run --project platform/tests/GeometrySmoke/GeometrySmoke.csproj -c Release
       - run: dotnet run --project platform/tests/RuntimeSmoke/RuntimeSmoke.csproj -c Release
       - run: dotnet run --project platform/tests/PolicySmoke/PolicySmoke.csproj -c Release
+      - run: dotnet build platform/src/WFAS.ToolsRegistry/WFAS.ToolsRegistry.csproj -c Release
       - run: dotnet build platform/src/WFAS.Settings/WFAS.Settings.csproj -c Release
       - run: dotnet build platform/src/WFAS.Mvvm/WFAS.Mvvm.csproj -c Release
       - run: dotnet build platform/src/WFAS.Diagnostics/WFAS.Diagnostics.csproj -c Release
