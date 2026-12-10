@@ -20,8 +20,8 @@ partial class Center : Window {
  Button quickAlphaSelect,quickImport;
  LocalAccepted reviewedToolsImport;
  string readyChannel="",readyCommit="",readyRun="";
- static string DevelopmentBranch(int p){return p==0?"Alpha":"main";}
- static string ReleaseBranch(int p){return p==0?"Stable":"main";}
+ static string DevelopmentBranch(int p){return p==0?"Alpha":p==1?"alpha":"main";}
+ static string ReleaseBranch(int p){return p==0?"Stable":p==1?"stable":"main";}
  static bool ValidSha(string s){return Regex.IsMatch(s??"", @"^[a-f0-9]{40}$");}
  static bool Descends(string status){return status=="ahead"||status=="identical";}
  static bool AlphaInstallAllowed(int p,string channel){return p!=0||channel=="Alpha";}
@@ -209,7 +209,7 @@ partial class Center : Window {
    CheckPackage(stage,0,y,v);
    Need(!LegacyToolsPackage(stage),"Для тестовой миграции выберите пакет без старых конфигураций");
    foreach(string rel in ManagedFiles[0].Where(x=>x.EndsWith(".dll",StringComparison.Ordinal)))
-     Need(FileVersionInfo.GetVersionInfo(Path.Combine(stage,rel)).ProductName=="VKiPT Utilities Revit "+y,"Неверная версия Revit в метаданных DLL");
+     Need(FileVersionInfo.GetVersionInfo(Path.Combine(stage,rel)).ProductName=="WFAS Tools Revit "+y,"Неверная версия Revit в метаданных DLL");
  }
  bool IsReviewedToolsImport(){
    var a=reviewedToolsImport;
@@ -274,14 +274,16 @@ partial class Center : Window {
      w.year.SelectedItem=w.readyYear=="2024"?"2025":"2024";Need(!w.quickInstall.IsEnabled&&!w.toolsHot.IsEnabled&&w.quickPublish.IsEnabled,"Wrong year must disable Alpha installation; Stable is independent");
      w.projects.SelectedIndex=1;Need(!w.quickInstall.IsEnabled&&!w.quickPublish.IsEnabled&&w.cloudRepo.SelectedIndex==1,"Other product cannot use WFAS_Tools channels");
      Need(w.quickSourceInfo.Text.StartsWith("WFAS_Calculations")&&!w.quickSourceInfo.Text.Contains("WFAS_Tools")&&w.quickStableCard.Visibility==Visibility.Collapsed,"Calculations UI isolation");
+     w.projects.SelectedIndex=1;w.readyProduct=1;w.readyYear=(string)w.year.SelectedItem;w.readyZip="fixture.zip";w.readyVersion="0.6.9";w.readyChannel="local";w.readyCommit=w.readyRun="";w.QuickStatus();Need(w.calcHot.Visibility==Visibility.Visible&&!w.calcHot.IsEnabled,"Calculations hot update hidden from unverified local packages");w.readyChannel="Alpha";w.readyCommit=new string('a',40);w.readyRun="123";w.QuickStatus();Need(w.calcHot.IsEnabled,"Verified Calculations Alpha hot state");w.readyChannel="Stable";w.QuickStatus();Need(!w.calcHot.IsEnabled,"Calculations Stable is not an admin Alpha queue");
      w.projects.SelectedIndex=2;Need(w.quickSourceInfo.Text.StartsWith("PBCord")&&w.quickOverviewTitle.Text=="PBCord"&&w.quickInstallTitle.Text.Contains("администратора")&&w.quickStableCard.Visibility==Visibility.Collapsed&&w.quickAlphaSelect.Visibility==Visibility.Collapsed&&w.cloudRepo.SelectedIndex==2,"PBCord UI isolation");
      w.readyProduct=2;w.readyYear=(string)w.year.SelectedItem;w.readyZip="fixture.zip";w.readyVersion="0.7.2";w.readyChannel="local";w.readyCommit=w.readyRun="";w.QuickStatus();Need(!w.pbHot.IsEnabled,"Local PBCord package must not be queued with main provenance");
      w.readyChannel="main";w.readyCommit=new string('a',40);w.readyRun="123";w.QuickStatus();Need(w.pbHot.IsEnabled,"Verified PBCord main package may queue hot update");
      w.readyChannel="local";w.readyCommit=w.readyRun="";w.QuickStatus();
      w.projects.SelectedIndex=3;Need(w.quickSourceInfo.Text.StartsWith("WFAS_Core")&&w.quickRevitCard.Visibility==Visibility.Collapsed&&w.quickInstallCard.Visibility==Visibility.Collapsed&&!w.quickPublish.IsEnabled,"Core UI isolation");
      w.projects.SelectedIndex=0;Need(w.quickSourceInfo.Text.StartsWith("WFAS_Tools")&&w.quickStableCard.Visibility==Visibility.Visible&&w.quickAlphaSelect.Visibility==Visibility.Visible&&w.quickRevitCard.Visibility==Visibility.Visible,"Restore Tools UI");
-     Need(w.toolsHot.Visibility==Visibility.Visible&&w.pbHot.Visibility==Visibility.Collapsed,"Tools hot UI isolation");
-     w.projects.SelectedIndex=2;Need(w.toolsHot.Visibility==Visibility.Collapsed&&w.pbHot.Visibility==Visibility.Visible,"PBCord hot UI isolation");
+     Need(w.toolsHot.Visibility==Visibility.Visible&&w.pbHot.Visibility==Visibility.Collapsed&&w.calcHot.Visibility==Visibility.Collapsed,"Tools hot UI isolation");
+     w.projects.SelectedIndex=1;Need(w.toolsHot.Visibility==Visibility.Collapsed&&w.pbHot.Visibility==Visibility.Collapsed&&w.calcHot.Visibility==Visibility.Visible,"Calculations hot UI isolation");
+     w.projects.SelectedIndex=2;Need(w.toolsHot.Visibility==Visibility.Collapsed&&w.pbHot.Visibility==Visibility.Visible&&w.calcHot.Visibility==Visibility.Collapsed,"PBCord hot UI isolation");
      w.Go("Дополнительно");w.Go("GitHub Actions");w.Go("Обзор");w.Close();return 0;
    }catch(Exception ex){try{File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"BUILD_REPORT.txt"),"UI-test failure: "+ex+Environment.NewLine);}catch{}return 1;}finally{try{if(Directory.Exists(testCfg))Directory.Delete(testCfg,true);}catch{}}
  }
@@ -291,9 +293,10 @@ partial class Center : Window {
  Button quickDownload,quickInstall,quickLocal,quickCloud;
  TextBlock quickSourceInfo,quickInstallTitle,quickOverviewTitle; Border quickStableCard,quickRevitCard,quickInstallCard;
  CheckBox pbAuto=new CheckBox{Content="Автоматически обновлять ядро PBCord после проверки пакета"};
- Button pbHot,pbStatus,toolsHot,toolsStatus;
+ Button pbHot,pbStatus,toolsHot,toolsStatus,calcHot,calcStatus;
  CheckBox toolsAuto=new CheckBox{Content="Автоматически отправлять проверенную Alpha в Revit"};
  TextBlock toolsHotSummary=new TextBlock();
+ TextBlock calcHotSummary=new TextBlock();
  volatile bool toolsAutoEnabled;
  volatile bool pbAutoEnabled;
  void SavePbAuto(bool enabled){try{Directory.CreateDirectory(cfg);string p=Path.Combine(cfg,"pbcord-auto-update.enabled");if(enabled)File.WriteAllText(p,"1");else if(File.Exists(p))File.Delete(p);pbAutoEnabled=enabled;}catch(Exception ex){Log("PBCord: "+ex.Message);}}
@@ -306,6 +309,7 @@ partial class Center : Window {
  }
  static bool ToolsHotAllowed(int p,string channel,string sha,string run){return p==0&&channel=="Alpha"&&ValidSha(sha)&&Regex.IsMatch(run??"", @"\A[0-9]+\z");}
  static bool PBCordHotAllowed(int p,string channel,string sha,string run){return p==2&&channel=="main"&&ValidSha(sha)&&Regex.IsMatch(run??"", @"\A[0-9]+\z");}
+ static bool CalculationsHotAllowed(int p,string channel,string sha,string run){return p==1&&channel=="Alpha"&&ValidSha(sha)&&Regex.IsMatch(run??"", @"\A[0-9]+\z");}
  TextBlock installedSummary=new TextBlock();
  bool ReadyForSelection(){return projectIndex<3&&readyProduct==projectIndex&&readyYear==(year.SelectedItem as string)&&!string.IsNullOrEmpty(readyZip);}
  Button developerChannelButton;
@@ -354,6 +358,13 @@ partial class Center : Window {
      toolsHot.IsEnabled=ReadyForSelection()&&ToolsHotAllowed(projectIndex,readyChannel,readyCommit,readyRun)&&!busy;
      toolsStatus.IsEnabled=!busy;toolsAuto.IsEnabled=!busy;
      RefreshToolsHotStatus();
+   }
+   if(calcHot!=null){
+     var visibility=projectIndex==1?Visibility.Visible:Visibility.Collapsed;
+     calcHot.Visibility=calcStatus.Visibility=calcHotSummary.Visibility=visibility;
+     calcHot.IsEnabled=ReadyForSelection()&&CalculationsHotAllowed(projectIndex,readyChannel,readyCommit,readyRun)&&!busy;
+     calcStatus.IsEnabled=!busy;
+     RefreshCalculationsHotStatus();
    }
    bool plugin=projectIndex<3;
    RefreshDeveloperChannel();
@@ -576,8 +587,11 @@ partial class Center : Window {
    toolsHot=Btn("Горячее обновление Alpha для администратора",QueueSelectedToolsHot,true);install.Children.Add(toolsHot);
    toolsHotSummary.TextWrapping=TextWrapping.Wrap;Bind(toolsHotSummary,TextBlock.ForegroundProperty,"Muted");install.Children.Add(toolsHotSummary);
    toolsStatus=Btn("Статус горячего обновления WFAS_Tools",ShowToolsHotStatus);install.Children.Add(toolsStatus);
+   calcHot=Btn("Горячее обновление Alpha WFAS_Calculations",QueueSelectedCalculationsHot,true);install.Children.Add(calcHot);
+   calcHotSummary.TextWrapping=TextWrapping.Wrap;Bind(calcHotSummary,TextBlock.ForegroundProperty,"Muted");install.Children.Add(calcHotSummary);
+   calcStatus=Btn("Статус горячего обновления WFAS_Calculations",ShowCalculationsHotStatus);install.Children.Add(calcStatus);
    var hotTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
-   hotTimer.Tick+=(o,e)=>{if(!busy&&projectIndex==0)RefreshToolsHotStatus();};
+   hotTimer.Tick+=(o,e)=>{if(!busy&&projectIndex==0)RefreshToolsHotStatus();if(!busy&&projectIndex==1)RefreshCalculationsHotStatus();};
    Loaded+=(o,e)=>hotTimer.Start();Closed+=(o,e)=>hotTimer.Stop();
    quickAlphaSelect=Btn("Выбрать Alpha для переноса в Stable",SelectAlphaRelease);install.Children.Add(quickAlphaSelect);quickInstallCard=Card(install);overview.Children.Add(quickInstallCard);
    var publish=new StackPanel();publish.Children.Add(Text("4. Для сотрудников",18,true));publish.Children.Add(Text("Только опубликованный GitHub Release, чей тег принадлежит ветке Stable. Alpha не копируется напрямую.",13));quickPublish=Btn("Выложить Stable для сотрудников",PublishStableRelease,true);publish.Children.Add(quickPublish);quickStableCard=Card(publish);overview.Children.Add(quickStableCard);
@@ -751,6 +765,7 @@ partial class Center : Window {
      bool wrongAck=false;try{ToolsStatusText(hot);}catch(InvalidOperationException){wrongAck=true;}Need(wrongAck,"Mismatched acknowledgement");
      Need(!ToolsHotAllowed(0,"local",new string('a',40),"1")&&!ToolsHotAllowed(0,"Stable",new string('a',40),"1")&&!ToolsHotAllowed(2,"Alpha",new string('a',40),"1")&&ToolsHotAllowed(0,"Alpha",new string('a',40),"1"),"Hot Alpha gate");
      Need(!PBCordHotAllowed(2,"local",new string('a',40),"1")&&!PBCordHotAllowed(2,"main",new string('a',40),"")&&!PBCordHotAllowed(2,"Alpha",new string('a',40),"1")&&PBCordHotAllowed(2,"main",new string('a',40),"1"),"PBCord hot update requires verified main workflow provenance");
+     Need(!CalculationsHotAllowed(1,"local",new string('a',40),"1")&&!CalculationsHotAllowed(1,"Stable",new string('a',40),"1")&&!CalculationsHotAllowed(2,"Alpha",new string('a',40),"1")&&CalculationsHotAllowed(1,"Alpha",new string('a',40),"1"),"Calculations hot update requires verified Alpha workflow provenance");
      string reportSha=new string('a',40);
      Need(BuildReportMatches(new[]{"Version=4.5.14; Revit=2024; Commit="+reportSha,"Version=4.5.14","Revit=2024","Commit="+reportSha},"4.5.14","2024",reportSha),"Combined build report");
      Need(BuildReportMatches(new[]{"Version=0.6.6","Revit=2024","Commit="+reportSha},"0.6.6","2024",reportSha),"Split legacy build report");
@@ -772,7 +787,7 @@ partial class Center : Window {
 
      string oldSnapshot=Path.Combine(root,"old-snapshot");Directory.CreateDirectory(oldSnapshot);
      var oldRows=new List<string>();foreach(string rel in InstallFiles(0,"2024"))oldRows.Add("-|"+rel);
-     string oldWorker=@"VKiPT_Utilities\MetadataWorker\WFAS.MetadataWorker.exe";
+     string oldWorker=@"WFAS_Tools\MetadataWorker\WFAS.MetadataWorker.exe";
      string oldWorkerFile=Path.Combine(oldSnapshot,oldWorker);Directory.CreateDirectory(Path.GetDirectoryName(oldWorkerFile));File.WriteAllText(oldWorkerFile,"legacy worker");
      oldRows.Add(Hash(oldWorkerFile)+"|"+oldWorker);File.WriteAllLines(Path.Combine(oldSnapshot,"snapshot.txt"),oldRows,Encoding.UTF8);
      var oldRestore=ReadSnapshot(0,"2024",oldSnapshot);
@@ -780,7 +795,7 @@ partial class Center : Window {
 
      string workerZip=Path.Combine(root,"legacy-worker.zip");
      using(var z=System.IO.Compression.ZipFile.Open(workerZip,System.IO.Compression.ZipArchiveMode.Create))
-       using(var w=new StreamWriter(z.CreateEntry("VKiPT_Utilities/MetadataWorker/WFAS.MetadataWorker.exe").Open()))w.Write("legacy");
+       using(var w=new StreamWriter(z.CreateEntry("WFAS_Tools/MetadataWorker/WFAS.MetadataWorker.exe").Open()))w.Write("legacy");
      bool workerBlocked=false;try{ExtractChecked(workerZip,Path.Combine(root,"worker-extract"),product:0,revitYear:"2024");}catch(InvalidOperationException){workerBlocked=true;}
      Need(workerBlocked,"New package must reject MetadataWorker");
 
@@ -802,13 +817,13 @@ partial class Center : Window {
        if(file.EndsWith(".dll"))WritePbFixtureAssembly(target,new Version(version+".0"));
        else File.WriteAllText(target,"fixture");
      }
-     File.WriteAllText(Path.Combine(payload,@"VKiPT_Utilities\github.ini"),"Owner=fixture\nRepo=fixture\n");
-     File.WriteAllText(Path.Combine(payload,"VKiPT_Utilities.addin"),@"<RevitAddIns><AddIn Type=""Application""><Assembly>VKiPT_Utilities\VKiPT.Utilities.dll</Assembly><AddInId>25502DEA-9555-46FE-A0D2-D3C5572E01CB</AddInId><FullClassName>VKiPT.Utilities.Loader.App</FullClassName></AddIn></RevitAddIns>");
+     File.WriteAllText(Path.Combine(payload,@"WFAS_Tools\github.ini"),"Owner=fixture\nRepo=fixture\n");
+     File.WriteAllText(Path.Combine(payload,"WFAS_Tools.addin"),@"<RevitAddIns><AddIn Type=""Application""><Assembly>WFAS_Tools\VKiPT.Utilities.dll</Assembly><AddInId>25502DEA-9555-46FE-A0D2-D3C5572E01CB</AddInId><FullClassName>VKiPT.Utilities.Loader.App</FullClassName></AddIn></RevitAddIns>");
      string hashFile=Path.Combine(payload,"SHA256SUMS.txt");
      foreach(string y in new[]{"2024","2025","2026"}){
        File.WriteAllText(Path.Combine(payload,"revit_version.txt"),y);
        File.WriteAllLines(hashFile,Required.Select(x=>Hash(Path.Combine(payload,x))+"|"+x).ToArray(),Encoding.ASCII);
-       string adminZip=Path.Combine(fixtures,"VKiPT_Utilities_v"+version+"_Revit"+y+".zip");System.IO.Compression.ZipFile.CreateFromDirectory(payload,adminZip);
+       string adminZip=Path.Combine(fixtures,"WFAS_Tools_v"+version+"_Revit"+y+".zip");System.IO.Compression.ZipFile.CreateFromDirectory(payload,adminZip);
        string checksum=Hash(adminZip),destination=y=="2025"?employee25:employee;
        string dest=PublishSinglePackage(destination,0,y,version,adminZip,checksum);
        Need(File.Exists(dest)&&Hash(dest)==checksum&&File.ReadAllText(dest+".sha256").Trim()==checksum+"  "+Path.GetFileName(dest),"Single-year publication");
@@ -826,12 +841,12 @@ partial class Center : Window {
      File.WriteAllLines(hashFile,ToolsPackageFiles(payload).Select(x=>Hash(Path.Combine(payload,x))+"|"+x).ToArray(),Encoding.ASCII);
      CheckPackage(payload,0,"2026",version);
      Need(!LegacyToolsPackage(payload)&&ToolsPackageFiles(payload).Length==Required.Length-2,"Config-free package");
-     Need(Directory.GetFiles(Path.Combine(employee,"VKiPT_Utilities",version),"*.zip").Length==2,"Second year in same version");
-     Need(Directory.GetFiles(Path.Combine(employee25,"VKiPT_Utilities",version),"*.zip").Length==1,"Year-specific destination");
-     string invalid=Path.Combine(fixtures,"VKiPT_Utilities_v"+version+"_Revit2027.zip");File.Copy(bad,invalid);
+     Need(Directory.GetFiles(Path.Combine(employee,"WFAS_Tools",version),"*.zip").Length==2,"Second year in same version");
+     Need(Directory.GetFiles(Path.Combine(employee25,"WFAS_Tools",version),"*.zip").Length==1,"Year-specific destination");
+     string invalid=Path.Combine(fixtures,"WFAS_Tools_v"+version+"_Revit2027.zip");File.Copy(bad,invalid);
      bool rejected=false;try{PublishSinglePackage(employee,0,"2027",version,invalid,Hash(invalid));}catch(InvalidOperationException){rejected=true;}
-     Need(rejected&&!File.Exists(Path.Combine(employee,"VKiPT_Utilities",version,Path.GetFileName(invalid))),"Invalid package must not appear in employee folder");
-     Need(DevelopmentBranch(0)=="Alpha"&&ReleaseBranch(0)=="Stable"&&DevelopmentBranch(1)=="main","Branch mapping");
+     Need(rejected&&!File.Exists(Path.Combine(employee,"WFAS_Tools",version,Path.GetFileName(invalid))),"Invalid package must not appear in employee folder");
+     Need(DevelopmentBranch(0)=="Alpha"&&ReleaseBranch(0)=="Stable"&&DevelopmentBranch(1)=="alpha"&&ReleaseBranch(1)=="stable","Branch mapping");
      Need(!AlphaInstallAllowed(0,"local")&&!AlphaInstallAllowed(0,"local-tested")&&AlphaInstallAllowed(0,"Alpha"),"Alpha source gate; local builds require separate in-session provenance");
      Need(Descends("identical")&&Descends("ahead")&&!Descends("behind")&&!Descends("diverged"),"Stable ancestry");
      Need(!CanPromote("behind",new Version("4.1.3"),new Version("4.1.2"))&&!CanPromote("ahead",new Version("4.1.2"),new Version("4.1.2"))&&CanPromote("ahead",new Version("4.1.3"),new Version("4.1.2")),"Promotion gate");
@@ -850,11 +865,11 @@ partial class Center : Window {
  ListBox artifactRows=new ListBox{Height=115};
  TextBlock packageStatus=new TextBlock();
  string readyZip,readyHash,readyYear,readyVersion; int readyProduct=-1;
- static readonly string[] ProductFolders={"VKiPT_Utilities","WFAS_Calculations","PBCord"};
- static readonly string[] ArtifactPrefixes={"VKiPT-Utilities","WFAS_Calculations","PBCord"};
- static readonly string[] ZipPrefixes={"VKiPT_Utilities","WFAS_Calculations","PBCord"};
+ static readonly string[] ProductFolders={"WFAS_Tools","WFAS_Calculations","PBCord"};
+ static readonly string[] ArtifactPrefixes={"WFAS_Tools","WFAS_Calculations","PBCord"};
+ static readonly string[] ZipPrefixes={"WFAS_Tools","WFAS_Calculations","PBCord"};
  static readonly string[][] ManagedFiles={
-   new[]{@"VKiPT_Utilities\VKiPT.Utilities.Core.dll",@"VKiPT_Utilities\VKiPT.Utilities.dll",@"VKiPT_Utilities\github.ini",@"VKiPT_Utilities\permissions.json",@"VKiPT_Utilities.addin"},
+   new[]{@"WFAS_Tools\VKiPT.Utilities.Core.dll",@"WFAS_Tools\VKiPT.Utilities.dll",@"WFAS_Tools\github.ini",@"WFAS_Tools\permissions.json",@"WFAS_Tools.addin"},
    new[]{@"WFAS_Calculations\WFAS.Calculations.Core.dll",@"WFAS_Calculations\WFAS.Calculations.Loader.dll",@"WFAS_Calculations.addin"},
    new[]{@"PBCord\PBCord.dll",@"PBCord\PBCord.Loader.dll",@"PBCord.addin"}
  };
@@ -902,7 +917,7 @@ partial class Center : Window {
      }
    }
  }
- static readonly string[] LegacyToolsConfigs={@"VKiPT_Utilities\github.ini",@"VKiPT_Utilities\permissions.json"};
+ static readonly string[] LegacyToolsConfigs={@"WFAS_Tools\github.ini",@"WFAS_Tools\permissions.json"};
  static bool LegacyToolsPair(string first,string second){
    SafePath(first);SafePath(second);
    Need(!Directory.Exists(first)&&!Directory.Exists(second),"Конфигурация не является файлом");
@@ -916,7 +931,7 @@ partial class Center : Window {
  }
  static void CheckPackage(string dir,int p,string y,string v){
    var expected=new HashSet<string>(p==0?ToolsPackageFiles(dir):ManagedFiles[p].Concat(p==1?new[]{"INSTALL.bat","revit_version.txt"}:new string[0]),StringComparer.OrdinalIgnoreCase);
-   string pdb=@"VKiPT_Utilities\VKiPT.Utilities.Core.pdb";if(p==0&&File.Exists(Path.Combine(dir,pdb)))expected.Add(pdb);
+   string pdb=@"WFAS_Tools\VKiPT.Utilities.Core.pdb";if(p==0&&File.Exists(Path.Combine(dir,pdb)))expected.Add(pdb);
    var files=new HashSet<string>(expected,StringComparer.OrdinalIgnoreCase);files.Add("SHA256SUMS.txt");
    foreach(string path in Directory.GetFiles(dir,"*",SearchOption.AllDirectories))Need(files.Remove(path.Substring(dir.Length+1)),"Неожиданный файл пакета: "+path);
    Need(files.Count==0,"Пакет неполный");
@@ -940,7 +955,7 @@ partial class Center : Window {
    var entries=xml.SelectNodes("/RevitAddIns/AddIn");Need(entries.Count==1,"Неожиданный манифест");
    var aid=entries[0].SelectSingleNode("AddInId");var cls=entries[0].SelectSingleNode("FullClassName");Need(aid!=null&&aid.InnerText.Equals(new[]{"25502DEA-9555-46FE-A0D2-D3C5572E01CB","c6af4b19-b21e-4f07-a98c-1e5b8c39e52a","9e82b65a-57a7-4dc3-8f2b-ff2e84e80b24"}[p],StringComparison.OrdinalIgnoreCase)&&cls!=null&&cls.InnerText==new[]{"VKiPT.Utilities.Loader.App","WFAS.Calculations.App","PBCord.Loader.App"}[p],"Неверный идентификатор или класс манифеста");
    var asm=entries[0].SelectSingleNode("Assembly");Need(asm!=null&&NormalizeEntry(asm.InnerText)==ManagedFiles[p][1],"Неверный путь загрузчика");
-   if(p==0&&LegacyToolsPackage(dir))Need(!Regex.IsMatch(File.ReadAllText(Path.Combine(dir,@"VKiPT_Utilities\github.ini")),@"(?im)^\s*(Token|LogToken)\s*=\s*\S"),"В пакете обнаружен токен");
+   if(p==0&&LegacyToolsPackage(dir))Need(!Regex.IsMatch(File.ReadAllText(Path.Combine(dir,@"WFAS_Tools\github.ini")),@"(?im)^\s*(Token|LogToken)\s*=\s*\S"),"В пакете обнаружен токен");
  }
  // Accept the two existing producer formats, but bind exact fields to the selected run.
  static bool BuildReportMatches(string[] rows,string v,string y,string sha){
@@ -978,12 +993,12 @@ partial class Center : Window {
  void DownloadSelection(){
    var row=buildRows.SelectedItem as BuildRow;var name=artifactRows.SelectedItem as string;Need(row!=null&&name!=null&&row.State=="completed"&&row.Result=="success"&&row.Branch==DevelopmentBranch(cloudRepo.SelectedIndex),"Выберите успешную сборку ветки разработки и артефакт");
    int p=cloudRepo.SelectedIndex;string r=CloudRepo(),id=row.Id;Need(Regex.IsMatch(id,@"^\d+$"),"Некорректный ID");
-   RunWork(()=>{if(p==3){DownloadVerified(p,r,id,name,false);return;}string channel=DevelopmentBranch(p),sha=Api("repos/"+r+"/actions/runs/"+id,".head_sha");VerifyRun(r,id,channel,sha);string zip=DownloadVerified(p,r,id,name,false),v=VersionAt(r,sha),y=name.Substring(name.Length-4);RequireExpectedName(zip,p,y,v);SetReady(p,y,v,zip,channel,sha,id);},false);
+   RunWork(()=>{if(p==3){DownloadVerified(p,r,id,name,false);return;}string branch=DevelopmentBranch(p),channel=p==1?"Alpha":branch,sha=Api("repos/"+r+"/actions/runs/"+id,".head_sha");VerifyRun(r,id,branch,sha);string zip=DownloadVerified(p,r,id,name,false),v=VersionAt(r,sha),y=name.Substring(name.Length-4);RequireExpectedName(zip,p,y,v);SetReady(p,y,v,zip,channel,sha,id);},false);
  }
  // Durable backup of exactly the managed files; other add-ins and settings are untouched.
  static string BackupRoot(int p,string y){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WFAS_Developer_Center","backups",y,ProductFolders[p]);}
  static string[] InstallFiles(int p,string y){
-   var baseFiles=p==0?ManagedFiles[p].Concat(new[]{@"VKiPT_Utilities\VKiPT.Utilities.Core.pdb",@"VKiPT_Utilities\revit_version.txt"}).ToArray():ManagedFiles[p];
+   var baseFiles=p==0?ManagedFiles[p].Concat(new[]{@"WFAS_Tools\VKiPT.Utilities.Core.pdb",@"WFAS_Tools\revit_version.txt"}).ToArray():ManagedFiles[p];
    return baseFiles;
  }
  // Read old snapshots without restoring or managing legacy Worker files. They remain untouched on disk.
@@ -996,9 +1011,9 @@ partial class Center : Window {
  }
  static void ConflictCheck(int p,string y){
    string d=AddinRoot(y);SafePath(d);
-   Need(p!=0||!File.Exists(Path.Combine(d,"VKiPT_Utilities_B.addin")),"Обнаружен альтернативный манифест Утилит. Требуется ручная проверка.");
+   Need(p!=0||(!File.Exists(Path.Combine(d,"WFAS_Tools_B.addin"))&&!Directory.Exists(Path.Combine(d,"VKiPT_Utilities"))&&!File.Exists(Path.Combine(d,"VKiPT_Utilities.addin"))&&!File.Exists(Path.Combine(d,"VKiPT_Utilities_B.addin"))),"Обнаружена старая установка VKiPT_Utilities или альтернативный манифест. Сначала выполните контролируемую миграцию в WFAS_Tools; автоматическая перезапись запрещена.");
    string global=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"Autodesk","Revit","Addins",y);
-   Need(!File.Exists(Path.Combine(global,ProductFolders[p]+".addin"))&&(p!=0||!File.Exists(Path.Combine(global,"VKiPT_Utilities_B.addin"))),"Обнаружена общесистемная установка. Обратитесь к администратору.");
+   Need(!File.Exists(Path.Combine(global,ProductFolders[p]+".addin"))&&(p!=0||(!File.Exists(Path.Combine(global,"WFAS_Tools_B.addin"))&&!File.Exists(Path.Combine(global,"VKiPT_Utilities.addin"))&&!File.Exists(Path.Combine(global,"VKiPT_Utilities_B.addin"))&&!Directory.Exists(Path.Combine(global,"VKiPT_Utilities")))),"Обнаружена общесистемная установка или старая папка. Обратитесь к администратору для контролируемой миграции.");
  }
  static void WriteManaged(string root,string rel,string source){
    string dest=Path.Combine(root,rel);SafePath(dest);
@@ -1178,7 +1193,7 @@ partial class Center : Window {
  }
  static string ToolsHotRoot(string y){
    Need(Years.Contains(y),"Неверный год Revit");
-   return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VKiPT_Utilities","HotUpdate",y);
+   return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WFAS_Tools","HotUpdate",y);
  }
  static string ReadHotSmall(string file){
    SafePath(file);
@@ -1231,10 +1246,10 @@ partial class Center : Window {
    string installed=Path.Combine(AddinRoot(y),ManagedFiles[0][1]),core=Path.Combine(AddinRoot(y),ManagedFiles[0][0]);
    SafePath(installed);SafePath(core);
    Need(File.Exists(installed)&&System.Reflection.AssemblyName.GetAssemblyName(installed).Version>=new Version(4,5,8,0),"Сначала установите WFAS_Tools 4.5.8 или новее при закрытом Revit");
-   Need(File.Exists(core)&&FileVersionInfo.GetVersionInfo(installed).ProductName=="VKiPT Utilities Revit "+y&&FileVersionInfo.GetVersionInfo(core).ProductName=="VKiPT Utilities Revit "+y,"Неверная или неполная установка WFAS_Tools");
+   Need(File.Exists(core)&&FileVersionInfo.GetVersionInfo(installed).ProductName=="WFAS Tools Revit "+y&&FileVersionInfo.GetVersionInfo(core).ProductName=="WFAS Tools Revit "+y,"Неверная или неполная установка WFAS_Tools");
    Need(new Version(v+".0")>System.Reflection.AssemblyName.GetAssemblyName(core).Version,"Выбранная Alpha не новее установленного ядра. Для отката используйте историю версий.");
    string root=ToolsHotRoot(y);
-   string request=PublishToolsRequest(root,zip,h,v,stage=>{CheckPackage(stage,0,y,v);Need(Hash(installed)==Hash(Path.Combine(stage,ManagedFiles[0][1])),"Загрузчик изменился. Требуется полная установка при закрытом Revit.");},"Alpha",(stage,job,id,copy)=>CreateSimpleApproval("WFAS_Tools",y,"Alpha",id,copy,installed,core,Path.Combine(stage,@"VKiPT_Utilities\VKiPT.Utilities.Core.dll"),root));
+   string request=PublishToolsRequest(root,zip,h,v,stage=>{CheckPackage(stage,0,y,v);Need(Hash(installed)==Hash(Path.Combine(stage,ManagedFiles[0][1])),"Загрузчик изменился. Требуется полная установка при закрытом Revit.");},"Alpha",(stage,job,id,copy)=>CreateSimpleApproval("WFAS_Tools",y,"Alpha",id,copy,installed,core,Path.Combine(stage,@"WFAS_Tools\VKiPT.Utilities.Core.dll"),root));
    Log("WFAS_Tools: запрос "+request+" / Alpha "+v+" / Revit "+y+". Это очередь, не подтверждение установки.");
  }
  void CreateSimpleApproval(string product,string y,string channel,string id,string package,string loader,string active,string candidate,string root){
@@ -1303,7 +1318,7 @@ partial class Center : Window {
          if(p==0&&LegacyToolsConfigs.Contains(rel,StringComparer.OrdinalIgnoreCase)&&(!LegacyToolsPackage(stage)||File.Exists(Path.Combine(AddinRoot(y),rel))))continue;
          changes.Add(rel,Path.Combine(stage,rel));
        }
-       if(p==0){string pdb=@"VKiPT_Utilities\VKiPT.Utilities.Core.pdb";changes[pdb]=File.Exists(Path.Combine(stage,pdb))?Path.Combine(stage,pdb):null;changes[@"VKiPT_Utilities\revit_version.txt"]=Path.Combine(stage,"revit_version.txt");}
+       if(p==0){string pdb=@"WFAS_Tools\VKiPT.Utilities.Core.pdb";changes[pdb]=File.Exists(Path.Combine(stage,pdb))?Path.Combine(stage,pdb):null;changes[@"WFAS_Tools\revit_version.txt"]=Path.Combine(stage,"revit_version.txt");}
        if(review){
          string root=ToolsHotRoot(y);SafePath(root);Directory.CreateDirectory(root);
          string queueLock=Path.Combine(root,"publish.lock");SafePath(queueLock);
@@ -1393,7 +1408,7 @@ partial class Center : Window {
    var lines=new List<string>();
    foreach(string y in Years){
       string d=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Autodesk","Revit","Addins",y);
-      foreach(string rel in new[]{@"VKiPT_Utilities\VKiPT.Utilities.dll",@"WFAS_Calculations\WFAS.Calculations.Loader.dll",@"PBCord\PBCord.Loader.dll"}){
+      foreach(string rel in new[]{@"WFAS_Tools\VKiPT.Utilities.dll",@"WFAS_Calculations\WFAS.Calculations.Loader.dll",@"PBCord\PBCord.Loader.dll"}){
          string f=Path.Combine(d,rel);string v="не найден";
          try{if(File.Exists(f))v=FileVersionInfo.GetVersionInfo(f).FileVersion;}catch{v="ошибка чтения";}
          lines.Add(y+"   "+rel.Split('\\')[0]+"   "+v);
@@ -1442,9 +1457,9 @@ partial class Center : Window {
  void PullClick(){if(!Confirm("Обновить выбранную ветку только fast-forward?"))return;RunWork(()=>{CheckRemote();Need(Git("status --porcelain",true)=="","Есть локальные изменения");Git("pull --ff-only origin "+branch,true);});}
 
  static readonly string[] Years={"2024","2025","2026","2027"};
- static readonly string[] RootFiles={"Directory.Build.props","VERSION.txt","README.md","VKiPT_Utilities.addin","VKiPT_Utilities_B.addin","BUILD_Revit2024.bat","BUILD_Revit2025.bat","BUILD_Revit2026.bat","BUILD_Revit2027.bat","config\\github.template.ini","config\\permissions.json"};
+ static readonly string[] RootFiles={"Directory.Build.props","VERSION.txt","README.md","WFAS_Tools.addin","WFAS_Tools_B.addin","BUILD_Revit2024.bat","BUILD_Revit2025.bat","BUILD_Revit2026.bat","BUILD_Revit2027.bat","config\\github.template.ini","config\\permissions.json"};
  static readonly string[] Extra={"Directory.Build.targets","Directory.Packages.props","NuGet.Config","global.json"};
- static readonly string[] Required={"INSTALL.bat","UNINSTALL.bat","ROLLBACK.bat","VKiPT_Utilities.addin","VKiPT_Utilities_B.addin","revit_version.txt","VKiPT_Utilities\\VKiPT.Utilities.Core.dll","VKiPT_Utilities\\VKiPT.Utilities.dll","VKiPT_Utilities\\github.ini","VKiPT_Utilities\\permissions.json"};
+ static readonly string[] Required={"INSTALL.bat","UNINSTALL.bat","ROLLBACK.bat","WFAS_Tools.addin","WFAS_Tools_B.addin","revit_version.txt","WFAS_Tools\\VKiPT.Utilities.Core.dll","WFAS_Tools\\VKiPT.Utilities.dll","WFAS_Tools\\github.ini","WFAS_Tools\\permissions.json"};
  readonly string home=AppDomain.CurrentDomain.BaseDirectory, cfg=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WFAS_Developer_Center");
  Dictionary<string,TextBox> fields=new Dictionary<string,TextBox>(); ComboBox year=new ComboBox(); RichTextBox output=new RichTextBox(); TextBlock status=new TextBlock(), versionLabel=new TextBlock(), summary=new TextBlock(); ProgressBar activity=new ProgressBar(); StackPanel nav=new StackPanel(), actions=new StackPanel(); ContentControl content=new ContentControl(); Dictionary<string,FrameworkElement> pages=new Dictionary<string,FrameworkElement>(); string logPath; bool busy,dark; string repo,git,build,pub,branch,remote,selected; string current="Обзор";
  [STAThread] static int Main(string[] args){if(args.Length>0&&args[0]=="--inspect-signed-package")return InspectSignedPackageCommand(args);if(args.Length==6&&args[0]=="--package-check"){int result=PackageCheckCommand(args);Environment.Exit(result);return result;}if(args.Length>0&&args[0]=="--package-portable"){File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"PACKAGE_PORTABLE_ARGS.log"),string.Join("|",args));int result=PackagePortable(args.Skip(1).ToArray());Environment.Exit(result);return result;}if(args.Length==1&&args[0]=="--self-test")return SelfTest();if(args.Length==1&&args[0]=="--runtime-test")return RuntimeTest();if(args.Length==1&&args[0]=="--ui-test")return UiTest();var app=new Application();return app.Run(new Center());}
@@ -1489,7 +1504,7 @@ partial class Center : Window {
  var advancedActions=new StackPanel();advancedActions.Children.Add(Btn("История сборок GitHub Actions",()=>Go("GitHub Actions"),true));advancedActions.Children.Add(Btn("Установленные версии и резервные копии",()=>Go("Пакеты")));advancedActions.Children.Add(Btn("Журнал операций",()=>Go("Журналы")));advanced.Children.Add(Card(advancedActions));
  BuildCloudPage();
  var logs=Page("Журналы","Диагностика операций");logs.Children.Add(Btn("← К плагинам",()=>Go("Обзор")));output.IsReadOnly=true;output.Height=430;output.Background=Brush("#182331");output.Foreground=Brush("#E0EAF6");output.FontFamily=new FontFamily("Consolas");output.FontSize=13;output.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;logs.Children.Add(output);logs.Children.Add(Btn("Очистить экран",()=>output.Document.Blocks.Clear()));logs.Children.Add(Btn("Открыть папку журналов",()=>OpenFolder(Path.Combine(cfg,"logs"))));
- var sp=Page("Настройки","Пути и внешний вид");var sf=new StackPanel();string r=DefaultRepo();string parent=Path.GetDirectoryName(r.TrimEnd('\\','/'))??r;Field(sf,"REPO","Репозиторий",r,true);Field(sf,"GIT_EXE","Встроенный MinGit (автоматически)",BundledGit(),false);fields["GIT_EXE"].IsReadOnly=true;sf.Children.Add(Btn("Проверить встроенные инструменты",CheckPortableTools));Field(sf,"BUILDROOT","Локальная сборка",Read("BUILDROOT",Path.Combine(cfg,"build")),true);Field(sf,"INSTALLROOT","Публикация",Read("INSTALLROOT",Path.Combine(parent,"VKiPT_Utilities_Install")),true);Field(sf,"ALL_RELEASE_ROOT","Общая папка релизов сотрудников",Read("ALL_RELEASE_ROOT",""),true);var releasePaths=new StackPanel();foreach(string y in Years)Field(releasePaths,"ALL_RELEASE_"+y,"Папка сотрудников Revit "+y+" (необязательно)",Read("ALL_RELEASE_"+y,""),true);sf.Children.Add(new Expander{Header="Отдельные папки сотрудников по версиям Revit",Content=releasePaths});Field(sf,"URL","GitHub origin",ExpectedRemote,false);fields["URL"].IsReadOnly=true;Field(sf,"BRANCH","Ветка",Read("BRANCH","main"),false);sf.Children.Add(Btn("Сохранить пути",()=>{Capture();RefreshVersion();Log("Настройки сохранены");},true));sf.Children.Add(Btn("Переключить светлую / тёмную тему",()=>{dark=!dark;Palette();Directory.CreateDirectory(cfg);File.WriteAllText(Path.Combine(cfg,"DC_THEME.txt"),dark?"dark":"light");}));sf.Children.Add(Btn("CMD",OpenCmd));sp.Children.Add(Card(sf));
+ var sp=Page("Настройки","Пути и внешний вид");var sf=new StackPanel();string r=DefaultRepo();string parent=Path.GetDirectoryName(r.TrimEnd('\\','/'))??r;Field(sf,"REPO","Репозиторий",r,true);Field(sf,"GIT_EXE","Встроенный MinGit (автоматически)",BundledGit(),false);fields["GIT_EXE"].IsReadOnly=true;sf.Children.Add(Btn("Проверить встроенные инструменты",CheckPortableTools));Field(sf,"BUILDROOT","Локальная сборка",Read("BUILDROOT",Path.Combine(cfg,"build")),true);Field(sf,"INSTALLROOT","Публикация",Read("INSTALLROOT",Path.Combine(parent,"WFAS_Tools_Install")),true);Field(sf,"ALL_RELEASE_ROOT","Общая папка релизов сотрудников",Read("ALL_RELEASE_ROOT",""),true);var releasePaths=new StackPanel();foreach(string y in Years)Field(releasePaths,"ALL_RELEASE_"+y,"Папка сотрудников Revit "+y+" (необязательно)",Read("ALL_RELEASE_"+y,""),true);sf.Children.Add(new Expander{Header="Отдельные папки сотрудников по версиям Revit",Content=releasePaths});Field(sf,"URL","GitHub origin",ExpectedRemote,false);fields["URL"].IsReadOnly=true;Field(sf,"BRANCH","Ветка",Read("BRANCH","main"),false);sf.Children.Add(Btn("Сохранить пути",()=>{Capture();RefreshVersion();Log("Настройки сохранены");},true));sf.Children.Add(Btn("Переключить светлую / тёмную тему",()=>{dark=!dark;Palette();Directory.CreateDirectory(cfg);File.WriteAllText(Path.Combine(cfg,"DC_THEME.txt"),dark?"dark":"light");}));sf.Children.Add(Btn("CMD",OpenCmd));sp.Children.Add(Card(sf));
  string[] glyphs={"\uE80F","\uE8AB","\uE896","\uE713","\uE712"};int gi=0;foreach(var n in new[]{"Обзор","GitHub","Релизы","Настройки","Дополнительно"}){string name=n;var b=Btn(name,()=>Go(name));var item=new StackPanel{Orientation=Orientation.Horizontal};item.Children.Add(new TextBlock{Text=glyphs[gi++],FontFamily=new FontFamily("Segoe MDL2 Assets"),Margin=new Thickness(0,0,12,0),VerticalAlignment=VerticalAlignment.Center});item.Children.Add(new TextBlock{Text=name=="Обзор"?"Плагины":name=="GitHub"?"Исходники / Git":name,VerticalAlignment=VerticalAlignment.Center});b.Content=item;b.Tag=name;nav.Children.Add(b);}LoadProfile();projects.SelectionChanged+=(o,e)=>SelectProject();Go("Обзор");status.Text="Готов к работе";Closing+=(o,e)=>{if(busy){e.Cancel=true;MessageBox.Show("Дождитесь завершения операции.");}else{try{Capture();Directory.CreateDirectory(cfg);File.WriteAllText(Path.Combine(cfg,"DC_WIDTH.txt"),RestoreBounds.Width.ToString());File.WriteAllText(Path.Combine(cfg,"DC_HEIGHT.txt"),RestoreBounds.Height.ToString());}catch{}}};
  }
  void Field(StackPanel p,string k,string label,string value,bool folder){p.Children.Add(Text(label,13));var row=new DockPanel();var t=new TextBox{Text=value,Padding=new Thickness(9,7,9,7),Margin=new Thickness(0,0,0,8)};Bind(t,Control.BackgroundProperty,"Surface");Bind(t,Control.ForegroundProperty,"Ink");Bind(t,Control.BorderBrushProperty,"Edge");fields[k]=t;if(folder){var b=Btn("…",()=>{if(folder){using(var d=new WF.FolderBrowserDialog{SelectedPath=t.Text})if(d.ShowDialog()==WF.DialogResult.OK)t.Text=d.SelectedPath;}else{var d=new Microsoft.Win32.OpenFileDialog{Filter="git.exe|git.exe"};if(d.ShowDialog()==true)t.Text=d.FileName;}});DockPanel.SetDock(b,Dock.Right);row.Children.Add(b);}row.Children.Add(t);p.Children.Add(row);}
@@ -1526,13 +1541,13 @@ partial class Center : Window {
  void StartBuild(bool all){RequireTools();RunWork(()=>Build(all?Years:new[]{selected}));}
  void Build(string[] ys){RequireTools();Preflight(false);CheckRemote();Need(!SameOrChild(build,repo)&&!SameOrChild(repo,build),"Папка сборки должна быть отдельной от репозитория");string v=VersionNow(),job=Path.Combine(build,"job_"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(job);Log("Рабочая папка: "+job);foreach(string d in new[]{"src","tools"})CopyTree(Path.Combine(repo,d),Path.Combine(job,d));foreach(string f in RootFiles.Concat(Extra)){string from=Path.Combine(repo,f),to=Path.Combine(job,f);if(!File.Exists(from))continue;Directory.CreateDirectory(Path.GetDirectoryName(to));File.Copy(from,to,false);}int completed=0;foreach(string y in ys){Progress(completed,ys.Length,"Сборка Revit "+y);string x;Run("cmd.exe","/d /v:off /c \"chcp 866 >nul & BUILD_Revit"+y+".bat package\"",job,Encoding.GetEncoding(866),true,out x);Verify(Path.Combine(job,"dist",Pkg(y,v)),y,v);Need(File.Exists(Path.Combine(job,"dist",ZipName(y,v))),"Нет архива "+y);Progress(++completed,ys.Length,"Проверен Revit "+y);}
  Need(VersionNow()==v,"Версия исходников изменилась во время сборки");string dist=Path.Combine(repo,"dist");Directory.CreateDirectory(dist);string stage=Path.Combine(dist,".developer_stage_"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);var moves=new List<Swap>();foreach(string y in ys){string n=Pkg(y,v),z=ZipName(y,v);CopyTree(Path.Combine(job,"dist",n),Path.Combine(stage,n));Verify(Path.Combine(stage,n),y,v);File.Copy(Path.Combine(job,"dist",z),Path.Combine(stage,z));Need(Hash(Path.Combine(job,"dist",z))==Hash(Path.Combine(stage,z)),"Архив повреждён");moves.Add(new Swap(Path.Combine(stage,n),Path.Combine(dist,n),true));moves.Add(new Swap(Path.Combine(stage,z),Path.Combine(dist,z),false));}Transaction(dist,stage,moves);Log("Пакеты: "+dist+"; локальная копия сохранена: "+job);}
- static string Pkg(string y,string v){return "Revit"+y+"_v"+v;}static string ZipName(string y,string v){return "VKiPT_Utilities_v"+v+"_Revit"+y+".zip";}
+ static string Pkg(string y,string v){return "Revit"+y+"_v"+v;}static string ZipName(string y,string v){return "WFAS_Tools_v"+v+"_Revit"+y+".zip";}
  static string Hash(string f){using(var h=SHA256.Create())using(var s=File.OpenRead(f))return BitConverter.ToString(h.ComputeHash(s)).Replace("-","").ToLowerInvariant();}
- static void Verify(string p,string y,string v){var expected=new HashSet<string>(ToolsPackageFiles(p),StringComparer.OrdinalIgnoreCase);string pdb="VKiPT_Utilities\\VKiPT.Utilities.Core.pdb";if(File.Exists(Path.Combine(p,pdb)))expected.Add(pdb);foreach(string l in File.ReadAllLines(Path.Combine(p,"SHA256SUMS.txt"))){string[] a=l.Split('|');Need(a.Length==2&&Regex.IsMatch(a[0],"^[a-fA-F0-9]{64}$")&&expected.Remove(a[1]),"Некорректный манифест SHA256: "+p);Need(Hash(Path.Combine(p,a[1])).Equals(a[0],StringComparison.OrdinalIgnoreCase),"SHA256 mismatch: "+a[1]);}Need(expected.Count==0,"Неполный манифест: "+p);foreach(string dll in new[]{"VKiPT.Utilities.Core.dll","VKiPT.Utilities.dll"}){var fv=FileVersionInfo.GetVersionInfo(Path.Combine(p,"VKiPT_Utilities",dll));Version actual;Need(Version.TryParse(fv.FileVersion,out actual)&&WFAS.HotUpdate.ToolsLoaderVersionPolicy.Matches(actual,new Version(v),dll=="VKiPT.Utilities.dll",!LegacyToolsPackage(p)),"Неверная версия DLL: "+dll+" / "+fv.FileVersion);}Need(File.ReadAllText(Path.Combine(p,"revit_version.txt")).Trim()==y,"Неверный Revit: "+p);if(LegacyToolsPackage(p))Need(!Regex.IsMatch(File.ReadAllText(Path.Combine(p,"VKiPT_Utilities\\github.ini")),@"(?im)^\s*(Token|LogToken)\s*=\s*\S"),"В пакете обнаружен токен");}
+ static void Verify(string p,string y,string v){var expected=new HashSet<string>(ToolsPackageFiles(p),StringComparer.OrdinalIgnoreCase);string pdb="WFAS_Tools\\VKiPT.Utilities.Core.pdb";if(File.Exists(Path.Combine(p,pdb)))expected.Add(pdb);foreach(string l in File.ReadAllLines(Path.Combine(p,"SHA256SUMS.txt"))){string[] a=l.Split('|');Need(a.Length==2&&Regex.IsMatch(a[0],"^[a-fA-F0-9]{64}$")&&expected.Remove(a[1]),"Некорректный манифест SHA256: "+p);Need(Hash(Path.Combine(p,a[1])).Equals(a[0],StringComparison.OrdinalIgnoreCase),"SHA256 mismatch: "+a[1]);}Need(expected.Count==0,"Неполный манифест: "+p);foreach(string dll in new[]{"VKiPT.Utilities.Core.dll","VKiPT.Utilities.dll"}){var fv=FileVersionInfo.GetVersionInfo(Path.Combine(p,"WFAS_Tools",dll));Version actual;Need(Version.TryParse(fv.FileVersion,out actual)&&WFAS.HotUpdate.ToolsLoaderVersionPolicy.Matches(actual,new Version(v),dll=="VKiPT.Utilities.dll",!LegacyToolsPackage(p)),"Неверная версия DLL: "+dll+" / "+fv.FileVersion);}Need(File.ReadAllText(Path.Combine(p,"revit_version.txt")).Trim()==y,"Неверный Revit: "+p);if(LegacyToolsPackage(p))Need(!Regex.IsMatch(File.ReadAllText(Path.Combine(p,"WFAS_Tools\\github.ini")),@"(?im)^\s*(Token|LogToken)\s*=\s*\S"),"В пакете обнаружен токен");}
  string CompileInstaller(){string shared=Path.Combine(repo,"src\\Shared\\VersionSnapshots.cs");string csc=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe");if(!File.Exists(csc))csc=csc.Replace("Framework64","Framework");Need(File.Exists(csc),"Нет csc.exe");string outdir=Path.Combine(build,"installer_"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(outdir);string exe=Path.Combine(outdir,"VKiPT_Installer.exe"),x;Run(csc,"/nologo /target:winexe /platform:anycpu /codepage:65001 /win32manifest:"+Q(Path.Combine(repo,"app.manifest"))+" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Core.dll /out:"+Q(exe)+" "+Q(Path.Combine(repo,"Installer.cs"))+" "+Q(shared),repo,Encoding.Default,true,out x);Need(File.Exists(exe),"Нет EXE установщика");return exe;}
  void InstallClick(){RequireTools();if(MessageBox.Show("Закройте Revit. Установить пакет выбранной версии в свой профиль?","Установка",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;RunWork(()=>{Preflight(false);CheckRemote();Need(Process.GetProcessesByName("Revit").Length==0,"Закройте Revit");string p=Path.Combine(repo,"dist",Pkg(selected,VersionNow()));Verify(p,selected,VersionNow());string exe=CompileInstaller();using(var proc=Process.Start(new ProcessStartInfo(exe,"--package "+Q(p)+" "+selected){UseShellExecute=true})){proc.WaitForExit();Need(proc.ExitCode==0,"Установщик: код "+proc.ExitCode);}Log("Проверьте установленную версию в Revit.");});}
  void PublishClick(){RequireTools();if(MessageBox.Show("Подтверждаете, что все 4 пакета проверены администратором? Будут заменены сетевые пакеты сотрудников.","Публикация",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;RunWork(Publish);}
- void Publish(){RequireTools();Preflight(false);CheckRemote();string v=VersionNow();Need(new Version(v)>=new Version(4,0,0),"Публикация экспериментальных версий запрещена");Need(!SameOrChild(pub,repo)&&!SameOrChild(repo,pub)&&!SameOrChild(pub,build)&&!SameOrChild(build,pub),"Папка публикации должна быть отдельной");foreach(string y in Years)Verify(Path.Combine(repo,"dist",Pkg(y,v)),y,v);string exe=CompileInstaller();Directory.CreateDirectory(pub);string stage=Path.Combine(pub,".vkipt_publish","job_"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);string probe=Path.Combine(stage,"probe");File.WriteAllText(probe,"test");File.Move(probe,probe+"2");File.Delete(probe+"2");var moves=new List<Swap>();foreach(string y in Years){string source=Path.Combine(repo,"dist",Pkg(y,v)),target=Path.Combine(stage,"new_Revit"+y);Directory.CreateDirectory(target);foreach(string f in Required.Concat(new[]{"SHA256SUMS.txt","VKiPT_Utilities\\VKiPT.Utilities.Core.pdb"})){if(!File.Exists(Path.Combine(source,f))&&f.EndsWith(".pdb"))continue;Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(target,f)));File.Copy(Path.Combine(source,f),Path.Combine(target,f));}Verify(target,y,v);moves.Add(new Swap(target,Path.Combine(pub,"Revit"+y),true));}string dst=Path.Combine(stage,"new_installer.exe");File.Copy(exe,dst);Need(Hash(exe)==Hash(dst),"Установщик повреждён");moves.Add(new Swap(dst,Path.Combine(pub,"VKiPT_Installer.exe"),false));Need(VersionNow()==v,"Версия изменилась");Transaction(pub,stage,moves);Log("Опубликовано "+v+"; резервные пакеты: "+stage);}
+ void Publish(){RequireTools();Preflight(false);CheckRemote();string v=VersionNow();Need(new Version(v)>=new Version(4,0,0),"Публикация экспериментальных версий запрещена");Need(!SameOrChild(pub,repo)&&!SameOrChild(repo,pub)&&!SameOrChild(pub,build)&&!SameOrChild(build,pub),"Папка публикации должна быть отдельной");foreach(string y in Years)Verify(Path.Combine(repo,"dist",Pkg(y,v)),y,v);string exe=CompileInstaller();Directory.CreateDirectory(pub);string stage=Path.Combine(pub,".vkipt_publish","job_"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);string probe=Path.Combine(stage,"probe");File.WriteAllText(probe,"test");File.Move(probe,probe+"2");File.Delete(probe+"2");var moves=new List<Swap>();foreach(string y in Years){string source=Path.Combine(repo,"dist",Pkg(y,v)),target=Path.Combine(stage,"new_Revit"+y);Directory.CreateDirectory(target);foreach(string f in Required.Concat(new[]{"SHA256SUMS.txt","WFAS_Tools\\VKiPT.Utilities.Core.pdb"})){if(!File.Exists(Path.Combine(source,f))&&f.EndsWith(".pdb"))continue;Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(target,f)));File.Copy(Path.Combine(source,f),Path.Combine(target,f));}Verify(target,y,v);moves.Add(new Swap(target,Path.Combine(pub,"Revit"+y),true));}string dst=Path.Combine(stage,"new_installer.exe");File.Copy(exe,dst);Need(Hash(exe)==Hash(dst),"Установщик повреждён");moves.Add(new Swap(dst,Path.Combine(pub,"VKiPT_Installer.exe"),false));Need(VersionNow()==v,"Версия изменилась");Transaction(pub,stage,moves);Log("Опубликовано "+v+"; резервные пакеты: "+stage);}
  static bool SameOrChild(string a,string b){a=Path.GetFullPath(a).TrimEnd('\\')+"\\";b=Path.GetFullPath(b).TrimEnd('\\')+"\\";return a.StartsWith(b,StringComparison.OrdinalIgnoreCase);}
  class Swap{public string New,Live,Old;public bool Dir, Saved,Installed;public Swap(string n,string l,bool d){New=n;Live=l;Dir=d;}public bool Exists(string p){return Dir?Directory.Exists(p):File.Exists(p);}public void Move(string a,string b){if(Dir)Directory.Move(a,b);else File.Move(a,b);}}
  void Transaction(string root,string stage,List<Swap> moves){string lockPath=Path.Combine(root,".vkipt_developer.lock");bool preserve=false;var lk=new FileStream(lockPath,FileMode.CreateNew,FileAccess.Write,FileShare.None);try{try{for(int i=0;i<moves.Count;i++){var m=moves[i];m.Old=Path.Combine(stage,"old_"+i);if(m.Exists(m.Live)){m.Move(m.Live,m.Old);m.Saved=true;}m.Move(m.New,m.Live);m.Installed=true;Log("Готово: "+m.Live);}}catch{bool failed=false;foreach(var m in moves.AsEnumerable().Reverse()){try{if(m.Installed)m.Move(m.Live,m.New);if(m.Saved)m.Move(m.Old,m.Live);}catch(Exception e){failed=true;Log("Ошибка восстановления: "+e.Message);}}if(failed){preserve=true;Log("ВНИМАНИЕ: ручное восстановление из "+stage);}throw;}}finally{lk.Dispose();if(!preserve)File.Delete(lockPath);}}
