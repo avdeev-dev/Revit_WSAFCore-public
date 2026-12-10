@@ -114,7 +114,7 @@ namespace WFAS.HotUpdate
                     if(name==folder+".addin"&&!Same(data,Path.Combine(root,folder+".addin")))throw new InvalidDataException("Add-in changed.");
                     if(tools&&name=="revit_version.txt"&&Encoding.ASCII.GetString(data).Trim()!=year)throw new InvalidDataException("Year marker mismatch.");
                 }
-                if(tools&&File.Exists(Path.Combine(root,"VKiPT_Utilities_B.addin")))
+                if(tools&&File.Exists(Path.Combine(root,"WFAS_Tools_B.addin")))
                     throw new InvalidDataException("Alternative add-in requires full review.");
                 if(candidate==null)throw new InvalidDataException("Core missing.");
                 return candidate;
