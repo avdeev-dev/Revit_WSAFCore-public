@@ -1,3 +1,28 @@
+# WFAS Hot Update Simple — current product candidate status (2026-12-10)
+
+Status: candidate only. No Stable release, tags, live Revit activation or employee rollout are claimed.
+
+## Current product integrations
+
+- WFAS_Tools and PBCord use their own product-specific Update 3 Bootstrap/Loader implementations on `dev/unified-development-2.0`.
+- WFAS_Calculations 0.6.8 now uses its own Bootstrap 2.1.0 and Loader contract revision 2. Its existing in-process PE gate, version store, exact-byte verification, safe-idle activation, next-start fallback, rollback, and Stable-default/Alpha-opt-in UI are integrated through the versioned startup path.
+- Calculations' legacy WFAS-SIMPLE receipt queue is registered only for the legacy direct-Loader path. When Bootstrap sets the versioned mode, only `VersionedPort.OnIdle` is registered; the legacy queue is not run in parallel.
+- Product versions, AddInIds, install folders, stores, Alpha/Stable identities and release cadences remain independent. Calculations does not share the Tools/PBCord Update 3 Bootstrap or store.
+
+## Calculations CI evidence
+
+- Source branch: `dev/unified-development-2.0`.
+- Update 2.1 candidate workflow: [run 48570514442](https://github.com/avdeev-dev/Revit_WSAFCalculations-public/actions/runs/48570514442), 4/4 Revit target jobs passed (2024–2027).
+- The workflow built Bootstrap, Loader and Core, validated the actual product PE metadata and package layout, tested sequential compatible Core-only versions, safe-idle policy, rollback and WPF smoke. Revit 2024's net48 metadata bridge was built and exercised in the isolated smoke host.
+- This is CI evidence only. No actual Revit process, live hot activation, clean employee workstation or manual rollback has been accepted.
+- The candidate migration artifact now includes plain-text CMD guides for clean first install and one-time migration from the legacy direct Loader. EmployeeRollout remains false. The current guide-bearing artifacts are pending a fresh CI run after the latest documentation/build changes.
+
+## Shared runtime rules
+
+Compatible Core-only packages may hot-activate only after exact Loader, Bootstrap, dependency, contract, active baseline and candidate bytes are revalidated and the Revit safe-idle gate passes. If not, the exact candidate is deferred to the next Revit startup. The currently loaded Core is never overwritten. Bootstrap, Loader, dependency or contract changes require a closed-Revit migration. CI, SHA256 and metadata tests do not prove live host activation.
+
+---
+
 # WFAS Hot Update Simple — candidate status
 
 Status: isolated development candidate. No Stable release, tags or live Revit activation are claimed. Public WFAS_Tools Alpha/Stable branch refs point to the 4.5.13 candidate and 4.5.12 baseline; no product source was changed by creating those refs.
