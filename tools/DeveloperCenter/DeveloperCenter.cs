@@ -1270,7 +1270,7 @@ partial class Center : Window {
    string ready=Path.Combine(Path.GetDirectoryName(active),"ready.txt");SafePath(ready);
    Need(File.Exists(ready),"Нет маркера активного ядра");
    var marker=File.ReadAllLines(ready,Encoding.ASCII);
-   Need(marker.Length==3&&marker[0]=="WFAS-CALC-HOT-1"&&marker[2]==Hash(active)&&
+   Need(marker.Length==3&&marker[0]=="WFAS-CALC-HOT-1"&&string.Equals(marker[2],Hash(active),StringComparison.OrdinalIgnoreCase)&&
      System.Reflection.AssemblyName.GetAssemblyName(active).Version==new Version(marker[1]+".0"),"Активное ядро не совпадает с маркером версии");
    return active;
  }
