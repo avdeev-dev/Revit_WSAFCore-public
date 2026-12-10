@@ -15,7 +15,7 @@ namespace WFAS.HotUpdate
             if(operation!="upgrade"&&operation!="rollback")
                 throw new InvalidDataException("Operation.");
             var l=HotContractPeGate.Read(installedLoader);
-            if(l.Name!=(product=="WFAS_Tools"?"VKiPT.Utilities":product=="PBCord"?"PBCord.Loader":"")||
+            if(l.Name!=(product=="WFAS_Tools"?"VKiPT.Utilities":product=="PBCord"?"PBCord.Loader":product=="WFAS_Calculations"?"WFAS.Calculations.Loader":"")||
                 l.Year!=year||l.Version.Revision!=0||l.Version<=new Version(0,0,0,0)||
                 !HotContractPolicy.Matches(product,l.ContractSchema,l.ContractProduct,l.ContractRevision))
                 throw new InvalidDataException("Loader identity.");
