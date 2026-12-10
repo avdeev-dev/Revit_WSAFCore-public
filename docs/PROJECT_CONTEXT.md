@@ -4,8 +4,8 @@
 
 | Product | Integration branch | Candidate version from VERSION.txt | Candidate source SHA (code baseline) |
 |---|---|---:|---|
-| WFAS_Tools | `dev/unified-development-2.0` | 4.7.10 | `03c680cf31b359fc322bd9a58675aefae95e1c27` |
-| WFAS_Calculations | `dev/unified-development-2.0` | 0.6.8 | `c5522377daecc14a99f6715d603c3f3b9bfcbbeb` |
+| WFAS_Tools | `dev/unified-development-2.0` | 4.7.10 | `3d108c1d2ea8fa6ff7f8f5e551c79e7689d2e1db` |
+| WFAS_Calculations | `dev/unified-development-2.0` | 0.6.8 | `cddb24dc4de055f55552493c5f206ceb51c0f194` |
 | PBCord | `dev/unified-development-2.0` | 0.7.28 | `0991159c3bbc8f5ea6a6120e9a410578f458b6d2` |
 | WFAS_Core | `dev/unified-development-2.0` | 0.1.0 | `f27ac931e493bce6c604ae51684db54c8261e90f` |
 
@@ -109,3 +109,10 @@ Scope: common Update 2.0 policy, state/store, package and GitHub transport, star
 - WFAS_Tools install folder and .addin assembly path are WFAS_Tools. The current branch had a stale VKiPT_Utilities.addin filename and old folder path in tools/update3/build-bootstrap.ps1 and tools/update3/Verify/Program.cs; both are corrected. The prior build [48570724706](https://github.com/avdeev-dev/Revit_WSAFTools-public/actions/runs/48570724706) passed the new UI audit but failed package build on the stale path. Corrected build run 48572331980 is pending. CLR assembly/namespace identities VKiPT.Utilities.* are intentionally retained to avoid an unreviewed assembly identity migration; no install directory uses VKiPT_Utilities.
 - WFAS_Tools UI audit now guards that the System Legend panel is registered on the ВКиПТ Утилиты tab and is not classified as a Test panel, and that Auto Insulation obtains system names using RBS_DUCT_PIPE_SYSTEM_ABBREVIATION_PARAM from model pipe/fitting/accessory categories.
 - Current work remains isolated to dev/unified-development-2.0. No Alpha/Stable/main refs, tags, GitHub Releases or employee rollout are changed. Live Revit hot activation, rollback and workstation migration remain open acceptance gates.
+
+## Final CI checkpoint for requested WFAS changes — 2026-12-10
+
+- WFAS_Tools 4.7.10 candidate: [run 48573770520](https://github.com/avdeev-dev/Revit_WSAFTools-public/actions/runs/48573770520) completed successfully. UI audit and all four Revit build/package jobs passed. The audit verifies the main-tab placement of “Условные обозначения”, model-backed system abbreviation source, and that manifests/build scripts use the WFAS_Tools install folder. Artifacts: Revit 2024 `16416819773`, 2025 `16419075931`, 2026 `16416914654`, 2027 `16419080857`.
+- WFAS_Calculations 0.6.8 candidate: [run 48573881992](https://github.com/avdeev-dev/Revit_WSAFCalculations-public/actions/runs/48573881992) completed successfully, 4/4 Revit targets. It includes Update 2.1 Bootstrap 2.1.0, contract revision 2, CMD clean-install and legacy migration guides, SHA256 inventories, icon rendering smoke and the detailed hot-update explanation. Artifacts: Revit 2024 `16417498905`, 2025 `16416794879`, 2026 `16417394316`, 2027 `16419386200`.
+- The current WFAS_Tools install folder is already used by the manifests; stale old folder paths in the Update 3 bootstrap builder and package verifier were fixed. CLR assembly/namespace identities `VKiPT.Utilities.*` remain deliberately unchanged to avoid breaking the loaded assembly contract. The Revit ribbon tab name remains “ВКиПТ Утилиты”.
+- These are CI candidate artifacts, not employee Stable releases. No Alpha/Stable/main refs, tags, GitHub Releases or employee rollout were changed. Live Revit hot activation, practical rollback and employee workstation migration remain required acceptance steps.
