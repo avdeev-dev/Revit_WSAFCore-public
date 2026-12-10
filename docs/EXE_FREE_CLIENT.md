@@ -30,7 +30,7 @@ The in-Revit UI can detect a full update, download and verify the approved ZIP, 
 
 1. Define versioned release asset manifest and channel/approval rules, test EXE-free package allowlist and downloads.
 2. Implement shared source-level update component; test .NET Framework 4.8/.NET 8/.NET 10, dependency isolation, failure paths, network unavailability, rollback and restart.
-3. Integrate separately in Tools and PBCord with a bumped loader version and one-time full install; subsequent paired core-only tests must have exact same loader bytes. Calculations receives full-only EXE-free packaging.
+3. Integrate independently in WFAS_Tools, PBCord and WFAS_Calculations with product-pinned Bootstrap/Loader contracts. Tools/PBCord use their Update 3 line; Calculations uses Update 2.1 Bootstrap 2.1.0 and contract revision 2. Each product keeps its own store, identity and release cadence. Compatible Core-only updates may hot-activate only after exact-byte/metadata checks and a safe Revit idle gate; otherwise defer to next start. Bootstrap/Loader/contract migration requires closed Revit. Calculations no longer remains full-install-only.
 4. Verify no external process launch and no employee Git/SDK/credential dependency. Test CI all four Revit targets and actual corporate-policy Windows/Revit. Test full install/update/rollback with Revit closed.
 5. Promote to Stable only after manual acceptance and explicit owner approval. Existing candidate builds and the home/admin Developer Center remain independent. No working product code or release was changed by this document.
 
