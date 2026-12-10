@@ -21,6 +21,7 @@ GitHub Actions: platform-tests, Developer Center standalone/Portable (в Portabl
 - [Дорожная карта](docs/ROADMAP.md)
 - [Hot Update Simple](docs/HOT_UPDATE_SIMPLE.md)
 - [EXE-Free Client — новая архитектурная цель](docs/EXE_FREE_CLIENT.md)
+- [Первоначальная установка Update 3 через CMD без сценариев](docs/CMD_INITIAL_INSTALL.md)
 - [WFAS Update 2.0 — план и контракт](docs/UPDATE_2.md)
 - [Public Distribution](docs/PUBLIC_DISTRIBUTION.md)
 - [Preflight распространения](docs/PUBLIC_PREFLIGHT.md)
