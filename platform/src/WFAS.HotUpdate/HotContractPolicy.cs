@@ -11,7 +11,7 @@ namespace WFAS.HotUpdate
             switch (expectedProduct)
             {
                 case "WFAS_Tools": supportedRevision = "1"; break;
-                case "PBCord": supportedRevision = "2"; break;
+                case "PBCord":\n                case "WFAS_Calculations": supportedRevision = "2"; break;
                 default: return false;
             }
             return string.Equals(schema, "1", StringComparison.Ordinal) &&
