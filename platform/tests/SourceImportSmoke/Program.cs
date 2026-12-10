@@ -5,6 +5,7 @@ using WFAS.HotUpdate;
 using WFAS.Diagnostics;
 using WFAS.Geometry;
 using WFAS.Settings;
+using WFAS.ToolsRegistry;
 using var queue=new RequestQueue<int>(()=>true);
 var task=queue.Enqueue((value,token)=>value+1);
 queue.DrainOne(41);
@@ -89,4 +90,26 @@ int cleaned=0;
 using(var cleanup=new DialogCleanup()){cleanup.Add(()=>cleaned++);}
 if(cleaned!=1)throw new Exception("Runtime source import cleanup failed");
 Console.WriteLine("Extended source import smoke passed");
+
+var registry = new ToolRegistry(new[]
+{
+    new ToolDefinition("stable", ToolKind.Stable),
+    new ToolDefinition("experimental", ToolKind.Experimental),
+    new ToolDefinition("service", ToolKind.Service),
+    new ToolDefinition("retired", ToolKind.Retired)
+});
+if (!registry.IsVisible("stable", ToolMode.Work) || registry.IsVisible("stable", ToolMode.Test)) throw new Exception("Stable visibility failed");
+if (!registry.CanExecute("stable", ToolMode.Work) || !registry.CanExecute("stable", ToolMode.Test)) throw new Exception("Stable execution failed");
+if (registry.IsVisible("experimental", ToolMode.Work) || !registry.IsVisible("experimental", ToolMode.Test)) throw new Exception("Experimental visibility failed");
+if (registry.CanExecute("experimental", ToolMode.Test) || !registry.CanExecute("experimental", ToolMode.Test, true)) throw new Exception("Experimental execution gate failed");
+if (!registry.IsVisible("service", ToolMode.Work) || !registry.IsVisible("service", ToolMode.Test) || !registry.IsVisible("service", ToolMode.Work, true)) throw new Exception("Service visibility failed");
+if (registry.IsVisible("stable", ToolMode.Work, true)) throw new Exception("User-hidden stable tool remained visible");
+if (registry.IsVisible("retired", ToolMode.Work) || registry.CanExecute("retired", ToolMode.Work, true)) throw new Exception("Retired tool remained available");
+if (registry.IsVisible("unknown", ToolMode.Work) || registry.CanExecute("unknown", ToolMode.Work, true)) throw new Exception("Unknown tool did not fail closed");
+bool duplicateRejected = false;
+try { new ToolRegistry(new[] { new ToolDefinition("same", ToolKind.Stable), new ToolDefinition("SAME", ToolKind.Service) }); }
+catch (ArgumentException) { duplicateRejected = true; }
+if (!duplicateRejected) throw new Exception("Duplicate ToolRegistry IDs were accepted");
+Console.WriteLine("ToolsRegistry smoke passed");
+
 sealed class SmokeViewModel:ObservableObject { int value; public int Value {get=>value;set=>Set(ref this.value,value);} }
