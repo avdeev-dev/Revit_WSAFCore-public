@@ -20,6 +20,6 @@ The snapshot contains the shared Update 3 state, package-verification, release-t
 
 ## Validation boundary
 
-The 13 shared source files were byte-identical in the WFAS_Tools, WFAS_Calculations, and PBCord `dev/unified-development-2.0` candidate branches when this snapshot was prepared. This confirms source parity only. It does not prove runtime compatibility, Revit startup, hot activation, rollback, or employee-install acceptance.
+The 13 shared runtime source files and the two Fluent Update3 WPF UI files were byte-identical in the WFAS_Tools, WFAS_Calculations, and PBCord `dev/unified-development-2.0` candidate branches when this snapshot was prepared. Products vendor these files into their own Bootstrap assemblies; no shared runtime DLL is installed. This confirms source parity only. It does not prove runtime compatibility, Revit startup, hot activation, rollback, or employee-install acceptance.
 
 No Stable/Alpha branch, product version, release, or employee installation is changed by this source snapshot.
