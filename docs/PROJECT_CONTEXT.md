@@ -1,15 +1,15 @@
 # WFAS Core — project context
 
-## Current product source baseline — 2026-12-08 (supersedes historical table above)
+## Current candidate branch baseline — 2026-12-10 (supersedes historical source tables)
 
-| Product | Integration branch | Owner-confirmed version | Current source SHA |
+| Product | Integration branch | Candidate version from VERSION.txt | Current branch HEAD SHA |
 |---|---|---:|---|
-| WFAS_Tools | `dev/unified-development-2.0` | 4.7.9 | `46e34c6d7e90ebfb12dcfd94e73da57bdd0558af` |
-| WFAS_Calculations | `dev/unified-development-2.0` | 0.6.8 | `b414cf23517ab2571a1897da8f67924566e56272` |
-| PBCord | `dev/unified-development-2.0` | 0.7.24 | `648bbbd4c29701a70bf0a72f38a745edb90cf897` |
-| WFAS_Core | `dev/unified-development-2.0` | 0.1.0 | `20aa9c37bb1d1e1216f2cba3de16130ca77ab14a` |
+| WFAS_Tools | `dev/unified-development-2.0` | 4.7.10 | `2ad05735a4da8bedaae9e27aec44f9103b553beb` |
+| WFAS_Calculations | `dev/unified-development-2.0` | 0.6.8 | `5af7dede63862aee56765821b62eae096cf58067` |
+| PBCord | `dev/unified-development-2.0` | 0.7.28 | `9c42ba3688de24d83410db5327d437aa8152e410` |
+| WFAS_Core | `dev/unified-development-2.0` | 0.1.0 | `f70ec30f82b36ee3f72eb288050d0ef4d3167db3` |
 
-WFAS_Tools 4.7.9 was integrated through PR #1 with a merge commit; its source branch remains intact. Do not treat the old 4.5.x / 0.7.x / 0.6.6 table below as current. Product version resets (Tools 5.0.0, Calculations 1.0.0, PBCord 1.0.0) remain target versions only after Update3 integration and acceptance. The products retain independent source, versioning, installation identities and release cadence.
+These are candidate branch values read from the repositories, not a declaration of live Revit acceptance or Stable publication. They do not move Alpha/Stable/main, create tags or authorize employee rollout. The previously owner-confirmed Tools 4.7.9 and PBCord 0.7.24 remain historical checkpoints. Product version resets (Tools 5.0.0, Calculations 1.0.0, PBCord 1.0.0) remain target versions only after integration and acceptance. The products retain independent source, versioning, installation identities and release cadence.
 
 
 Updated: 2026-12-04
