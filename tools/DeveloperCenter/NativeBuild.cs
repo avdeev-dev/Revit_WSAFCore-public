@@ -79,7 +79,7 @@ partial class Center {
        CopyFileTo(Path.Combine(src,"tools","install.bat"),Path.Combine(stage,"INSTALL.bat"));
      }
      if(p==0){
-       CopyFileTo(Path.Combine(src,"VKiPT_Utilities_B.addin"),Path.Combine(stage,"VKiPT_Utilities_B.addin"));
+       CopyFileTo(Path.Combine(src,"WFAS_Tools_B.addin"),Path.Combine(stage,"WFAS_Tools_B.addin"));
        CopyFileTo(Path.Combine(src,"tools","uninstall.bat"),Path.Combine(stage,"UNINSTALL.bat"));
        CopyFileTo(Path.Combine(src,"tools","rollback.bat"),Path.Combine(stage,"ROLLBACK.bat"));
        string legacyIni=Path.Combine(src,"config","github.template.ini"),legacyPermissions=Path.Combine(src,"config","permissions.json");
