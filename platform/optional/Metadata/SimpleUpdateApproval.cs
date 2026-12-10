@@ -24,9 +24,9 @@ namespace WFAS.HotUpdate
             LoaderHash=loaderHash;BaselineHash=baselineHash;CandidateHash=candidateHash;
             Operation=operation;BaselineVersion=baselineVersion;CandidateVersion=candidateVersion;
             Guid id;
-            if((product!="WFAS_Tools"&&product!="PBCord")||
+            if((product!="WFAS_Tools"&&product!="PBCord"&&product!="WFAS_Calculations")||
                 (year!="2024"&&year!="2025"&&year!="2026"&&year!="2027")||
-                !(product=="WFAS_Tools"?(channel=="Alpha"||channel=="Stable"):(product=="PBCord"&&channel=="main"))||
+                !(product=="WFAS_Tools"?(channel=="Alpha"||channel=="Stable"):product=="PBCord"?channel=="main":(product=="WFAS_Calculations"&&(channel=="Alpha"||channel=="Stable")))||
                 !Guid.TryParseExact(requestId,"N",out id)||id==Guid.Empty||id.ToString("N")!=requestId||
                 !new[]{packageHash,loaderHash,baselineHash,candidateHash}.All(IsHash)||
                 baselineHash==candidateHash||!ValidVersion(baselineVersion)||!ValidVersion(candidateVersion)||
