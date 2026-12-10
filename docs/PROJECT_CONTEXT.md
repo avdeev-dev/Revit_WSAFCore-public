@@ -35,14 +35,14 @@ Shared code is adopted by a product only through an explicit, reviewed, version-
 
 Candidate source branches remain as listed. In the public WFAS_Tools repository, branch pointers were created: `Alpha` → candidate commit `1587723ec193ce671500337726abcea82c4d617a` (4.5.13), and `Stable` → baseline commit `4debf21c7bff3cc6e366b3aad2d400fb176d10a1` (4.5.12). No product source commits, tags or GitHub Releases were added by this branch setup. PBCord and Calculations remain main-only. Do not merge/promote candidates or publish Stable without explicit approval. PBCord's separate acceptance work must not be overwritten or merged by Core maintenance.
 
-## Hot Update Simple architecture
+## WFAS Update 3 architecture — candidate
 
-- Developer Center performs offline PEReader compatibility approval outside the Revit process through the self-contained `MetadataApproval.exe` helper.
-- The helper checks the exact package, loader, active baseline and candidate bytes and creates the local `WFAS-SIMPLE-1` approval receipt.
-- The existing product loader remains responsible for queue validation, current-session checks, idle scheduling, activation, acknowledgement, rollback and recovery.
-- First migration changes to the loader require a full installation with Revit closed. Compatible core-only updates may use the existing hot-update route.
-- WFAS_Calculations remains independent and uses full installation; do not add an artificial hot-update contract.
-- SHA256 is integrity evidence, not independent publisher authentication. The deferred signing/catalog work remains outside Public Distribution 1.0.
+- WFAS_Tools and PBCord have product-specific Bootstrap 3.0.0 and Loader integrations on `dev/unified-development-2.0`. Bootstrap validates the initial seed and channel-free descriptor, supports GitHub Releases or an explicitly configured local folder, and delegates runtime ownership to the product Loader.
+- The Loader checks exact active/candidate Core bytes and the product/Revit compatibility contract. Hot activation is allowed only through its registered Revit safe-idle gate. A failed gate defers the package to the next Revit start; it does not overwrite the currently loaded Core. Previous-version retention and rollback remain product-owned.
+- Bootstrap/Loader changes and incompatible changes require a full installation with Revit closed. Compatible Core-only updates may use the hot path only when the Loader contract explicitly allows it.
+- WFAS_Calculations remains independent and full-install-only for public distribution. Its CMD first-install candidate packages the existing Loader and Core with the existing `.addin` manifest. It does not include Update 3 Bootstrap, seed data or Hot Update Simple. Experimental Update 3 source in that repository is not an approved public update route.
+- The employee package contains no installer scripts, standalone EXE, PowerShell, Git, GitHub CLI or .NET SDK. CI build/test tooling remains on hosted runners.
+- SHA256 is integrity evidence relative to the included manifest, not independent publisher authentication. No Stable promotion or employee rollout is authorized by a successful CI run alone.
 
 ## MetadataWorker disposition
 
