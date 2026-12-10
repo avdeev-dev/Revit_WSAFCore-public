@@ -19,7 +19,7 @@
 Администратор распаковывает три отдельных продуктовых комплекта в одну структуру, сохраняя корень каждого комплекта:
 
 ```text
-\\SERVER\\WFAS\\InitialInstall\\
+\\SERVER\WFAS\InitialInstall\
   Revit2024\\
     WFAS_Tools\\
       PAYLOAD\\
