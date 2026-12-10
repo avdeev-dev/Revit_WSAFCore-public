@@ -1,3 +1,7 @@
+# ТЕКУЩАЯ ПОЛИТИКА WFAS — 2026-12-10
+
+Владелец отменил Alpha/Stable branches и каналы обновления. Одна main на продукт, один поток публикации. ToolsRegistry: Stable / Experimental / Service / Retired; Stable — только статус функции. Update 3.0 channel-free. WFAS_Calculations пока не переведён с Update 2.1 и является блокером общего rollout. Все более старые Alpha/Stable сведения ниже — исторические и superseded; не использовать их как действующую политику.
+
 # WFAS Hot Update Simple — current product candidate status (2026-12-10)
 
 Status: candidate only. No Stable release, tags, live Revit activation or employee rollout are claimed.

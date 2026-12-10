@@ -1,3 +1,7 @@
+# LEGACY — Update 2.x superseded by WFAS Update 3.0
+
+Этот документ сохранён для истории и диагностики старых установок. Не расширять Update 2.x, не использовать его для новых публикаций, не мигрировать его хранилище в Update 3.0 и не использовать Alpha/Stable channels. Новый путь описан в UPDATE_3_0.md.
+
 # WFAS Update 2.0 — development contract
 Status: alpha development, not released. Branch dev/update-2.0. Shared component version 2.0.0-alpha.1; product versions unchanged.
 
