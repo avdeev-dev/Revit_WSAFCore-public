@@ -1,32 +1,37 @@
 # WFAS Core
 
-Общие компоненты и технические стандарты экосистемы WFAS для Autodesk Revit 2024–2027. Core не является устанавливаемым плагином.
+Центральный архитектурный и технический центр экосистемы WFAS для Autodesk Revit 2024–2027. Core не является устанавливаемым плагином.
 
-- [WFAS Tools](https://github.com/avdeev-dev/Revit_WSAFTools-public)
-- [WFAS Calculations](https://github.com/avdeev-dev/Revit_WSAFCalculations-public)
-- [PBCord](https://github.com/avdeev-dev/Revit_PBCord-public)
+## Продукты
+- [WFAS_Tools](https://github.com/avdeev-dev/Revit_WSAFTools-public) — ВКиПТ Утилиты.
+- [WFAS_Calculations](https://github.com/avdeev-dev/Revit_WSAFCalculations-public) — ВКиПТ Расчёты.
+- [PBCord](https://github.com/avdeev-dev/Revit_PBCord-public) — BIM-координация.
 
-Компоненты: platform (общая архитектура и тесты), tools/DeveloperCenter, tools/MetadataApproval и tools/PluginInstaller. Исходники tools/MetadataWorker сохранены отдельно как legacy-материал; они не входят в Hot Update Simple, сборку Developer Center или продуктовые пакеты. Продукты имеют собственные версии и не требуют установки друг друга. Developer Center предназначен для разработчика, Installer — для обычной установки пакетов при закрытом Revit.
+Продукты сохраняют собственные исходники, AddInId, AssemblyName, настройки, установку и независимую версионность. Общие исходники вендорятся контролируемо с точным Core commit SHA; общая runtime DLL не должна связывать продукты.
 
-## Сборки
+## Обязательная модель
+- Одна каноническая ветка main на продукт.
+- Alpha/Stable branches и каналы обновления отменены.
+- Временные dev/... branches используются только для разработки и после CI/live acceptance интегрируются в main.
+- ToolsRegistry задаёт статусы Stable, Experimental, Service, Retired. Stable — статус инструмента, не канал.
+- Целевой механизм — channel-free WFAS Update 3.0, один поток публикации из main.
+- Переход с Update 2.x — чистая установка при закрытом Revit, без миграции старого хранилища.
 
-GitHub Actions: platform-tests, Developer Center standalone/Portable (в Portable встроены MinGit и GitHub CLI) и Installer. Проверка Revit 2024–2027 выполняется отдельной матрицей. Автономные тесты и SHA256 не заменяют практическую приёмку в Revit.
+## Компоненты
+platform содержит общие контракты, чистую логику, WPF/MVVM, диагностику, настройки, геометрию, ToolsRegistry и Update 3.0. Developer Center/Installer — административные средства и не обязательны для сотрудника. Старые MetadataWorker/MetadataApproval материалы не входят в клиентский путь Update 3.0.
 
 ## Документация
-
 - [Архитектура](docs/ARCHITECTURE.md)
-- [Контекст проекта](docs/PROJECT_CONTEXT.md)
-- [UI](docs/UI_STANDARD.md)
-- [Разработка](docs/DEVELOPMENT.md)
+- [Дизайн-система](docs/UI_STANDARD.md)
+- [Процесс разработки](docs/DEVELOPMENT.md)
 - [Дорожная карта](docs/ROADMAP.md)
+- [Контекст проекта](docs/PROJECT_CONTEXT.md)
+- [ToolsRegistry](docs/TOOLS_REGISTRY.md)
+- [WFAS Update 3.0](docs/UPDATE_3_0.md)
+- [Первоначальная установка через CMD](docs/CMD_INITIAL_INSTALL.md)
 - [Hot Update Simple](docs/HOT_UPDATE_SIMPLE.md)
-- [EXE-Free Client — новая архитектурная цель](docs/EXE_FREE_CLIENT.md)
-- [Первоначальная установка Update 3 через CMD без сценариев](docs/CMD_INITIAL_INSTALL.md)
-- [WFAS Update 2.0 — план и контракт](docs/UPDATE_2.md)
-- [Public Distribution](docs/PUBLIC_DISTRIBUTION.md)
-- [Preflight распространения](docs/PUBLIC_PREFLIGHT.md)
-- [Безопасность](SECURITY.md)
+- [Единая схема распространения](docs/PUBLIC_DISTRIBUTION.md)
+- [Preflight](docs/PUBLIC_PREFLIGHT.md)
+- [Legacy Update 2.x](docs/UPDATE_2.md)
 
-## Лицензия
-
-Собственный код — MIT (LICENSE). Условия сторонних материалов и компонентов определяются их собственными лицензиями. Не публикуйте рабочие модели, персональные данные, секреты и необработанные журналы.
+CI и автономные тесты не заменяют практическую приёмку в Revit. Не публиковать релизы и не выполнять массовое развёртывание без решения владельца.
