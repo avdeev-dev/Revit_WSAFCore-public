@@ -6,6 +6,12 @@ Status: accepted architectural direction, implementation and live acceptance pen
 
 The workplace client must not require WFAS executable applications, installers, shell scripts, Git, GH CLI, SDK, or a separate updater process. Revit add-in DLLs are allowed by the user-reported corporate policy. Obtain IT confirmation of direct GitHub access and dynamic updates of approved DLLs, including any signing or allowlisting requirements. Do not bypass application control or download restrictions; use an IT-approved internal mirror if necessary. Developer Center and its external metadata helper remain optional home/admin tools, never dependencies of the client.
 
+## First installation without scripts
+
+The approved initial-install direction is manual CMD input from a plain-text `CMD-INSTALL-RU.txt` guide. Employee packages must not contain `.bat`, `.cmd`, PowerShell scripts, or standalone executables. The guide uses individual native CMD commands (`set`, `if`, `mkdir`, `copy`, `move`, `rmdir`) entered one line at a time; it is documentation, not an executable installer. Revit must be closed. The employee copies only the product's allowlisted Bootstrap DLL, seed archive, release descriptor and `.addin` manifest from an IT-controlled read-only network share into a same-volume staging folder under the user Addins directory. The Bootstrap folder is moved first and the `.addin` manifest last. Existing product installs, legacy stores, global installs, or stale staging folders cause a stop; no files are removed or overwritten. Full procedure and server layout: [CMD Initial Install](CMD_INITIAL_INSTALL.md).
+
+The optional `certutil.exe` check uses a Windows-supplied utility, not a WFAS-distributed executable. Use it only if corporate policy permits; otherwise the administrator verifies package hashes on the controlled server. Do not bypass application control.
+
 ## Release and channels
 
 GitHub Actions builds and tests four Revit targets. GitHub Releases (not expiring Actions artifacts) are the intended client distribution surface. Only explicit owner-approved versions may be published to the employee Stable channel. Alpha is an explicit administrator/test preference; existing product-specific main/Alpha/Stable contracts are preserved until reviewed migration. No token or write credential on employee computers. Public release reads over HTTPS use fixed repository/asset identities; no arbitrary URLs or downloaded executable launch. Distinguish prerelease and stable explicitly. Preserve product independence and separate release versions.
