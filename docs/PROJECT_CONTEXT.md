@@ -2,14 +2,14 @@
 
 ## Current candidate branch baseline — 2026-12-10 (supersedes historical source tables)
 
-| Product | Integration branch | Candidate version from VERSION.txt | Current branch HEAD SHA |
+| Product | Integration branch | Candidate version from VERSION.txt | Candidate source SHA (code baseline) |
 |---|---|---:|---|
 | WFAS_Tools | `dev/unified-development-2.0` | 4.7.10 | `2ad05735a4da8bedaae9e27aec44f9103b553beb` |
 | WFAS_Calculations | `dev/unified-development-2.0` | 0.6.8 | `5af7dede63862aee56765821b62eae096cf58067` |
 | PBCord | `dev/unified-development-2.0` | 0.7.28 | `9c42ba3688de24d83410db5327d437aa8152e410` |
 | WFAS_Core | `dev/unified-development-2.0` | 0.1.0 | `33a5641d7b2ab6058cb9c2098f2ffce408ecaa5b` |
 
-These are candidate branch values read from the repositories, not a declaration of live Revit acceptance or Stable publication. They do not move Alpha/Stable/main, create tags or authorize employee rollout. The previously owner-confirmed Tools 4.7.9 and PBCord 0.7.24 remain historical checkpoints. Product version resets (Tools 5.0.0, Calculations 1.0.0, PBCord 1.0.0) remain target versions only after integration and acceptance. The products retain independent source, versioning, installation identities and release cadence.
+These are candidate branch values read from the repositories, not a declaration of live Revit acceptance or Stable publication. The Core SHA is the code baseline before the documentation-only synchronization recorded in this checkpoint; subsequent Core documentation commits do not change the product source baseline. They do not move Alpha/Stable/main, create tags or authorize employee rollout. The previously owner-confirmed Tools 4.7.9 and PBCord 0.7.24 remain historical checkpoints. Product version resets (Tools 5.0.0, Calculations 1.0.0, PBCord 1.0.0) remain target versions only after integration and acceptance. The products retain independent source, versioning, installation identities and release cadence.
 
 
 Updated: 2026-12-04
