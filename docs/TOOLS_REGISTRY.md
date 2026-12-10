@@ -30,5 +30,5 @@ WFAS.ToolsRegistry — host-independent контракт описания фун
 - WFAS_Tools: ToolRegistry интегрирован в Loader; CI 5/5 после интеграции.
 - WFAS_Calculations: ToolRegistry интегрирован; старый Alpha-only Developer/VersionCommand UI удалён из рабочей ленты; CI продукта прошёл.
 - PBCord: ToolRegistry интегрирован в Loader; PB_Back/PB_Info/PB_Clear имеют Retired статус; CI продукта прошёл.
-- Все три продукта вендорят одинаковый ToolRegistry.cs из публичного Core commit d3bb31870f36d90076599ba5640df67ca7033c76. Каталоги и права остаются продуктово-специфичными.
+- Все три продукта вендорят одинаковый ToolRegistry.cs из публичного Core commit 02899749f7cd64ff1001cb58c87e5771c265a739. Каталоги и права остаются продуктово-специфичными.
 - Это подтверждает candidate/CI status, но не практическую приёмку в Revit.

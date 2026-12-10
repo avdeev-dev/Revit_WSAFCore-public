@@ -34,7 +34,7 @@ WFAS_Tools — автоматизация инженерного проекти�
 - Fluent WPF/MVVM, единые токены, иконки, DPI и темы.
 
 ## Update 3.0
-Общий source snapshot WFAS.Update3 содержит channel-free wire descriptor, Bootstrap/Loader host lifecycle, version store и package verification. WFAS.Update2.1 snapshot сохранён отдельно только для traceability legacy. Старый WFAS.Update project не является новым клиентским Update3 контрактом. Внешний descriptor не содержит channel или branch selector; внутренние legacy Update2-типы не должны попадать в новую схему публикации.
+Общий source snapshot WFAS.Update3 содержит channel-free wire descriptor, Bootstrap/Loader host lifecycle, version store, package verification и две общие Fluent WPF UI части Update3Window/FluentPaletteSource. WFAS.Update2.1 snapshot сохранён отдельно только для traceability legacy. Старый WFAS.Update project не является новым клиентским Update3 контрактом. Внешний descriptor не содержит channel или branch selector; внутренние legacy Update2-типы не должны попадать в новую схему публикации.
 
 Текущая кандидатная интеграция:
 - WFAS_Tools и PBCord имеют собственные Update 3 Bootstrap/Loader adapters.
