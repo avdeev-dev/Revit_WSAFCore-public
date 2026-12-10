@@ -20,28 +20,28 @@
 
 ```text
 \\SERVER\WFAS\InitialInstall\
-  Revit2024\\
-    WFAS_Tools\\
-      PAYLOAD\\
+  Revit2024\
+    WFAS_Tools\
+      PAYLOAD\
       SHA256SUMS.txt
       BUILD_INFO.txt
       README-RU.txt
       CMD-INSTALL-RU.txt
-    PBCord\\
-      PAYLOAD\\
+    PBCord\
+      PAYLOAD\
       SHA256SUMS.txt
       BUILD_INFO.txt
       README-RU.txt
       CMD-INSTALL-RU.txt
-    WFAS_Calculations\\
-      PAYLOAD\\
+    WFAS_Calculations\
+      PAYLOAD\
       SHA256SUMS.txt
       BUILD_INFO.txt
       README-RU.txt
       CMD-INSTALL-RU.txt
-  Revit2025\\
-  Revit2026\\
-  Revit2027\\
+  Revit2025\
+  Revit2026\
+  Revit2027\
 ```
 
 Имена каталогов продуктов и годов фиксированы. В каждом продуктовом каталоге сохраняются `PAYLOAD`, `SHA256SUMS.txt`, `BUILD_INFO.txt` и инструкции из соответствующего CI-пакета. Не распаковывать разные продукты в один каталог: у каждого свой `PAYLOAD` и свой манифест контрольных сумм.
@@ -52,14 +52,14 @@
 
 1. Закрыть все процессы Revit.
 2. Открыть обычный CMD без повышения прав.
-3. Открыть `CMD-INSTALL-RU.txt` нужного продукта и года. Указать корневой сетевой путь и год Revit.
+3. Открыть `CMD-INSTALL-RU.txt` нужного продукта и года. Год Revit уже указан в инструкции, собранной для конкретного комплекта; сотрудник меняет только сетевой корень `WFAS_ROOT`.
 4. Вводить команды по одной строке. Не вставлять весь документ как одну строку. Не продолжать, если preflight выводит `STOP`/`ERROR` или команда копирования/перемещения завершается ошибкой.
 5. Preflight проверяет только собственные каталоги/манифесты продукта, его Update3/Update21 store и известный глобальный путь. Он не удаляет и не переименовывает ничего.
 6. Разрешённые файлы сначала копируются в отдельный staging-каталог внутри пользовательского Addins. После проверки успешного копирования каталог Bootstrap переносится на место, а `.addin` манифест — последним. Это не позволяет Revit загрузить частично скопированный Bootstrap.
 7. Повторный запуск должен остановиться на существующем манифесте/каталоге. Нельзя использовать команды с принудительной перезаписью.
-8. Запустить Revit нужного года. Bootstrap проверяет descriptor и seed package и создаёт собственное хранилище Update3 в `%LOCALAPPDATA%\\WFAS\\Update3\\PRODUCT\\YEAR`.
+8. Запустить Revit нужного года. Bootstrap проверяет descriptor и seed package и создаёт собственное хранилище Update3 в `%LOCALAPPDATA%\WFAS\Update3\PRODUCT\YEAR`.
 
-Установка в `%APPDATA%\\Autodesk\\Revit\\Addins\\YEAR` не требует прав администратора. Общая установка в `%PROGRAMDATA%` этим способом не выполняется и не перезаписывается.
+Установка в `%APPDATA%\Autodesk\Revit\Addins\YEAR` не требует прав администратора. Общая установка в `%PROGRAMDATA%` этим способом не выполняется и не перезаписывается.
 
 ## Контроль целостности
 
