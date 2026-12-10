@@ -40,3 +40,15 @@ The unified candidate distribution workflow completed 21/21 jobs successfully. T
 ## EXE-Free Client — согласованное направление 2026-12-04
 
 [Новый стандарт](EXE_FREE_CLIENT.md): Developer Center и MetadataApproval.exe остаются необязательными домашними/административными средствами. Рабочий клиент использует разрешённые DLL и GitHub Releases без отдельных EXE, скриптов, Git или SDK. Горячая проверка переносится в согласованный in-process компонент с сохранением проверок совместимости и отката; замена загрузчика требует закрытия Revit и разрешённого копирования или IT-развёртывания. Предыдущая реализация внешней квитанции остаётся исторической кандидатной линией до отдельной миграции. Новый путь ещё не реализован и не принят в Revit.
+
+
+## WFAS Unified Development 2.0 — CMD first-install candidates — 2026-12-10
+
+- WFAS_Tools 4.7.10, branch `dev/unified-development-2.0`, HEAD `2ad05735a4da8bedaae9e27aec44f9103b553beb`: manual CMD first-install package path. Client archive allowlist contains Bootstrap, seed and descriptor; no executable installer script. Revit 2024–2027 build matrix is pending.
+- PBCord 0.7.28, same candidate branch, HEAD `9c42ba3688de24d83410db5327d437aa8152e410`: same product-specific Update 3 first-install model. PBCord remains independently versioned; ceiling-space fixes are not edited by this installer work.
+- WFAS_Calculations 0.6.8, same candidate branch, HEAD `5af7dede63862aee56765821b62eae096cf58067`: full-install-only CMD package using the existing Loader, Core and root `.addin` manifest. No Update 3 Bootstrap, seed or Hot Update Simple in the employee package. Experimental Update 3 source is not an approved public route.
+- Core documentation now states the product-specific contract split. The intended output is 12 candidate packages (3 products × Revit 2024–2027), not one merged plugin.
+- Current CI runs: Tools `48547401736`, PBCord Update 3 `48547408241`, Calculations full install `48548493261`, Core `48548919250`. At this checkpoint they are queued; no artifact from these latest commits is claimed as passed. Earlier runs from older commits are not release evidence for the current candidate.
+- `EmployeeRollout=false` remains in all product packages. Alpha, Stable, main, tags and GitHub Releases are unchanged. No employee deployment is authorized.
+
+Next gates: finish CI for all 12 product/year builds; inspect each outer ZIP, exact file allowlist, SHA256 inventory, embedded seed where applicable and CMD simulation; then perform clean-workstation and live Revit acceptance. Revit 2024 is the first practical target. Revit 2025–2027 remain separate compatibility checks. A successful CI run is not live Revit acceptance.
