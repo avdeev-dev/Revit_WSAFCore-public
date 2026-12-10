@@ -79,7 +79,7 @@ partial class Center
         var required=new HashSet<string>(p==0?Required.Where(x=>!LegacyToolsConfigs.Contains(x,StringComparer.OrdinalIgnoreCase)):
             ManagedFiles[p].Concat(p==1?new[]{"INSTALL.bat","revit_version.txt"}:new string[0]),StringComparer.Ordinal);
         required.Add("SHA256SUMS.txt");
-        const string pdb=@"VKiPT_Utilities\VKiPT.Utilities.Core.pdb";
+        const string pdb=@"WFAS_Tools\VKiPT.Utilities.Core.pdb";
         var seen=new HashSet<string>(StringComparer.Ordinal);bool directorySeen=false;long expanded=0;
         SafePath(root);Directory.CreateDirectory(root);SafePath(root);
         string work=Path.Combine(root,"signed_"+Guid.NewGuid().ToString("N"));
@@ -125,7 +125,7 @@ partial class Center
                     FileVersionInfo.GetVersionInfo(file).ProductName==productName,"Неверная идентичность DLL или год Revit");
             }
             CheckDiagnosticAddin(Path.Combine(work,ProductFolders[p]+".addin"),ManagedFiles[p][1],p);
-            if(p==0)CheckDiagnosticAddin(Path.Combine(work,"VKiPT_Utilities_B.addin"),@"VKiPT_Utilities\VKiPT.UtilitiesLoader_B.dll",p);
+            if(p==0)CheckDiagnosticAddin(Path.Combine(work,"WFAS_Tools_B.addin"),@"WFAS_Tools\VKiPT.UtilitiesLoader_B.dll",p);
             if(onVerifiedStage!=null)onVerifiedStage(work);
         }
         finally {try{SafePath(work);Directory.Delete(work,true);}catch{}}
@@ -167,7 +167,7 @@ partial class Center
         }
         if(p==0)
         {
-            string pdb=@"VKiPT_Utilities\VKiPT.Utilities.Core.pdb",marker=@"VKiPT_Utilities\revit_version.txt";
+            string pdb=@"WFAS_Tools\VKiPT.Utilities.Core.pdb",marker=@"WFAS_Tools\revit_version.txt";
             Need(expected.Contains(pdb)&&expected.Contains(marker),"Unexpected Tools target");
             string yearFile=Path.Combine(stage,"revit_version.txt");
             Need(File.Exists(yearFile),"Missing year marker");
