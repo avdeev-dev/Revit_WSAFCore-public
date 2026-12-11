@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using WFAS.Update;
+using WFAS.Update3;
 
 // Developer/admin-only verifier and isolated transaction rehearsal. Never installed in Revit.
 // Exact layout is supplied from independently reviewed product sources,
@@ -50,6 +50,26 @@ internal static class Program
             var bytes = Read(Path.Combine(folder, stem + ".zip"), PackageVerifier.MaxArchiveBytes);
             if (!bytes.SequenceEqual(archive)) throw new InvalidDataException("Rehearsed archive differs");
             saved.Verify(bytes, layout);
+            // Exercise the same reader source used inside the three product Bootstraps.
+            using (var client = new UnifiedFolderReleaseClient(root, descriptor.Product, descriptor.RevitYear))
+            {
+                if (client.CheckAsync(descriptor, CancellationToken.None).GetAwaiter().GetResult() != null)
+                    throw new InvalidDataException("Exact installed version unexpectedly offered");
+                var baselineVersion = new Version(0, 0, 1);
+                if (descriptor.Version > baselineVersion)
+                {
+                    var baseline = new UnifiedReleaseDescriptor(descriptor.Product, descriptor.RevitYear,
+                        baselineVersion, descriptor.Commit, descriptor.ArchiveHash, descriptor.LoaderHash,
+                        descriptor.CoreHash, descriptor.DependencyHash, descriptor.BootstrapHash, descriptor.Contract);
+                    var offer = client.CheckAsync(baseline, CancellationToken.None).GetAwaiter().GetResult();
+                    if (offer == null || !offer.Descriptor.Equals(descriptor))
+                        throw new InvalidDataException("Update3 reader did not discover published package");
+                    var received = client.DownloadAsync(offer, layout, CancellationToken.None).GetAwaiter().GetResult();
+                    if (!received.Descriptor.Equals(descriptor) ||
+                        !received.CopyFile(layout.CorePath).SequenceEqual(saved.Verify(bytes, layout).CopyFile(layout.CorePath)))
+                        throw new InvalidDataException("Update3 reader returned different package");
+                }
+            }
             Console.WriteLine("PASS isolated folder transaction: " + descriptor.Product + " " + descriptor.RevitYear);
         }
         finally

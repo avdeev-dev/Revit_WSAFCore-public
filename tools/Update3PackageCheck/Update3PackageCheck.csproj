@@ -6,6 +6,6 @@
     <Deterministic>true</Deterministic>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../platform/src/WFAS.Update/WFAS.Update.csproj"/>
+    <Compile Include="../../platform/src/WFAS.Update3/*.cs" Link="Update3/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
