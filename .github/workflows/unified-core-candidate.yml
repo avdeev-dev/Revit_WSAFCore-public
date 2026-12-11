@@ -74,6 +74,7 @@ jobs:
           name: Update2-Policy-Revit${{ matrix.revit }}
           path: POLICY_REPORT.txt
           if-no-files-found: error
+          retention-days: 7
   command_strip:
     runs-on: windows-2022
     timeout-minutes: 10
@@ -107,7 +108,7 @@ jobs:
           name: WFAS_CommandStrip_0.3.1_Revit2024
           path: strip-output/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
   docking_probe:
     runs-on: windows-2022
     timeout-minutes: 10
@@ -143,7 +144,7 @@ jobs:
           name: WFAS-DockingProbe-Revit2024-TEST-ONLY
           path: probe-output/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
   docking_test:
     runs-on: windows-2022
     timeout-minutes: 10
@@ -175,4 +176,4 @@ jobs:
           name: WFAS_DockingTest_0.2.0_Revit2024
           path: docking-output/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
