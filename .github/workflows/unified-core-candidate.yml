@@ -34,6 +34,12 @@ jobs:
       - name: Build and run host-independent policy
         shell: pwsh
         run: |
+          dotnet build platform/tests/Update3Smoke/Update3Smoke.csproj -c Release -f '${{ matrix.tf }}'
+          if ($LASTEXITCODE -ne 0) { throw 'Update3 smoke build failed' }
+          $update3 = "platform/tests/Update3Smoke/bin/Release/${{ matrix.tf }}"
+          if ('${{ matrix.tf }}' -eq 'net48') { & "$update3/Update3Smoke.exe" ${{ matrix.revit }} }
+          else { dotnet "$update3/Update3Smoke.dll" ${{ matrix.revit }} }
+          if ($LASTEXITCODE -ne 0) { throw 'Update3 lifecycle smoke failed' }
           python tools/update2/test_catalog_publisher.py
           if ($LASTEXITCODE -ne 0) { throw 'Catalog publisher tests failed' }
           python tools/update2/test_folder_publisher.py
