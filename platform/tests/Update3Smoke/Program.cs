@@ -109,6 +109,25 @@ internal static class Program
                     Check(!tx.Cleanup().Contains(A.Key),"still-loaded old core retained");
                 }
             }
+            // A manually replaced Bootstrap must never approve an existing store
+            // merely because the old release is internally intact.
+            var incompatible=new UnifiedBootstrapCoordinator(store,migration.Descriptor.BootstrapHash,
+                (id,path)=>throw new Exception("Mismatched Bootstrap reached approval callback"));
+            bool mismatchRejected=false;
+            try{using(var ignored=incompatible.Prepare()){}}
+            catch(InvalidDataException ex){mismatchRejected=ex.Message=="Accepted startup version not approved";}
+            Check(mismatchRejected,"replaced Bootstrap rejects accepted old store");
+            using(var tx=store.Open()){
+                var state=tx.ReadState();
+                Check(state.Active.Equals(E)&&state.Previous.Equals(C)&&state.Pending==null&&state.Trial==null,
+                    "Bootstrap mismatch leaves accepted and rollback state unchanged");
+                Check(File.Exists(tx.VerifiedFile(E,l.CorePath))&&File.Exists(tx.VerifiedFile(C,l.CorePath)),
+                    "Bootstrap mismatch preserves verified active and previous packages");
+            }
+            var originalBootstrap=new UnifiedBootstrapCoordinator(store,E.BootstrapHash,(id,path)=>File.Exists(path));
+            using(var session=originalBootstrap.Prepare())
+                Check(session.Mode==StartupMode.Accepted&&session.Selected.Equals(E),
+                    "original Bootstrap can still select accepted release");
             using(var tx=store.Open()){
                 Check(tx.ReadState().Active.Equals(E),"persisted active version");
                 var path=tx.VerifiedFile(E,l.CorePath);
