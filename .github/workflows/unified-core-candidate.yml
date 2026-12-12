@@ -15,12 +15,6 @@ jobs:
         include:
           - revit: 2024
             tf: net48
-          - revit: 2025
-            tf: net8.0
-          - revit: 2026
-            tf: net8.0
-          - revit: 2027
-            tf: net10.0
     name: Policy / Revit ${{ matrix.revit }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

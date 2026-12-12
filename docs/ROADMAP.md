@@ -1,13 +1,18 @@
 # WFAS Unified Development 2.0 / Update 3.0 — дорожная карта
 
+## Активная целевая платформа — решение владельца от 12.12.2026
+
+Revit 2024 (.NET Framework 4.8) — единственная активная целевая платформа WFAS_Core, WFAS_Tools, WFAS_Calculations и PBCord. С этого момента разработка, обязательная совместимость, сборка, CI, приёмка и новые установочные комплекты/LOCAL_UPDATE выполняются только для Revit 2024. Revit 2025–2027 отложены до отдельного решения владельца; не создавать для них задачи, не собирать и не требовать их тестирования для завершения текущего плана. Существующие исходники, условные TargetFramework/API ветви, закреплённые DLL и исторические результаты сохранить без изменений. При возвращении к этим платформам провести отдельную актуализацию и приёмку. Это решение имеет приоритет над прежними требованиями 2024–2027 и историческими записями.
+
+
 1. Синхронизировать Core и продуктовую документацию с одной main и отказом от Alpha/Stable branches/channels.
 2. [x] Внедрить общий ToolsRegistry contract во все три продукта, сохранив продуктовые каталоги и права. Кандидатные адаптеры добавлены; подтвердить их отдельными CI и live Revit checks.
 3. [ ] Завершить интеграцию channel-free Update 3.0 Bootstrap/Loader/version-store/publisher contracts; общие source snapshots уже совпадают и привязаны к Core commit d3bb31870f36d90076599ba5640df67ca7033c76.
 4. [x] Подготовить first install через три строки CMD для каждого продукта (Windows CI 11.12.2026); на ПК сотрудника не запускать BAT/EXE/PowerShell и не требовать Git/SDK.
 5. [x] Перевести WFAS_Calculations с Update 2.1 на Update 3.0 (кандидат); не мигрировать старое хранилище, использовать clean install.
 6. Удалить из нового пути Update2 channel selectors, Alpha/Stable workflows, scripts и UI. Исторические Update2 материалы пометить legacy.
-7. Пройти CI 2024–2027, package allowlist, SHA256, source pin checks и независимые продуктовые smoke tests.
-8. Провести практическую приёмку: сначала Revit 2024, затем 2027; чистая установка, совместная загрузка трёх продуктов, Hot Update Simple, busy fallback, rollback.
+7. Пройти CI Revit 2024, package allowlist, SHA256, source pin checks и независимые продуктовые smoke tests.
+8. Провести практическую приёмку: только Revit 2024; чистая установка, совместная загрузка трёх продуктов, Hot Update Simple, busy fallback, rollback.
 9. После acceptance объединить candidate изменения в main каждого продукта и выпускать продукты независимо одним потоком.
 10. Удалить legacy Alpha/Stable branches только после очистки workflows/docs/UI и проверки отсутствия зависимостей.
 
