@@ -86,8 +86,18 @@ internal static class Program
                         Reject(()=>tx.Rollback(A,true,false,false),"unsafe hot rollback denied");
                         tx.Rollback(A,true,false,true);
                         Check(tx.ReadState().Active.Equals(A),"hot rollback accepted");
-                        tx.Rollback(B,true,false,true);
-                        Check(tx.ReadState().Active.Equals(B),"accepted version restore");
+                        var sameVersionDifferentCommit=new UnifiedReleaseDescriptor(B.Product,B.RevitYear,B.Version,
+                            new string('b',40),B.ArchiveHash,B.LoaderHash,B.CoreHash,B.DependencyHash,B.BootstrapHash,B.Contract);
+                        Reject(()=>tx.ReadState().Stage(sameVersionDifferentCommit,true,true),"reinstall rejects different identity at same version");
+                        Reject(()=>tx.Stage(b,false,true),"reinstall still requires verification");
+                        var retry=tx.Stage(b,true,true);
+                        Check(retry.Active.Equals(A)&&retry.Pending.Equals(B)&&retry.Previous==null&&retry.PendingKind==UpdateKind.Hot,
+                            "repeat hot update after rollback stages exact accepted release");
+                        Reject(()=>tx.BeginTrial(B,true,true,false,false),"repeat hot update waits for safe idle");
+                        tx.BeginTrial(B,true,true,false,true);
+                        using(var retryPin=tx.Pin(B))tx.Confirm(B);
+                        Check(tx.ReadState().Active.Equals(B)&&tx.ReadState().Previous.Equals(A),
+                            "repeat hot update restores rollback target");
                     }
                     Check(tx.Stage(c,true,true).PendingKind==UpdateKind.NextStart,"loader change staged next-start");
                     Reject(()=>tx.BeginTrial(C,true,true,false,true),"loader hot activation denied");
@@ -95,7 +105,10 @@ internal static class Program
                     using(var pin=tx.Pin(C))tx.Confirm(C);
                     Reject(()=>tx.Rollback(B,true,false,true),"changed loader hot rollback denied");
                     tx.Rollback(B,true,true,false);
-                    tx.Rollback(C,true,true,false);
+                    Check(tx.Stage(c,true,true).PendingKind==UpdateKind.NextStart,"repeat update with different Loader requires restart");
+                    tx.BeginTrial(C,true,false,true,false);
+                    using(var retryPin=tx.Pin(C))tx.Confirm(C);
+                    Check(tx.ReadState().Active.Equals(C)&&tx.ReadState().Previous.Equals(B),"repeat restart update retains rollback target");
                     tx.Stage(d,true,true);tx.DeferHot(Dd);
                     Check(tx.ReadState().PendingKind==UpdateKind.NextStart,"hot deferred safely");
                     tx.BeginTrial(Dd,true,false,true,false);
