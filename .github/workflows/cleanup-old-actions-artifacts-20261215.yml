@@ -1,0 +1,46 @@
+name: One-time old Actions artifact cleanup (2026-12-15)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-old-actions-artifacts-20261215.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cleanup:
+    if: github.repository == 'avdeev-dev/Revit_WSAFCore-public' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete only explicitly selected obsolete Developer Center artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, time
+          repo = os.environ["GITHUB_REPOSITORY"]
+          assert repo == "avdeev-dev/Revit_WSAFCore-public"
+          ids = [15842693919,15842633702,15842673228,15850434056,15851152345,15849449465,15849029097,15841647037,15840642153,15840366386,15838514111,15838928281]
+          keep = {15866780578, 15854111875}
+          assert len(ids) == len(set(ids)) and not keep.intersection(ids)
+          def fetch(i):
+              return json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/artifacts/{i}"],text=True))
+          plan = []
+          for i in ids:
+              a = fetch(i)
+              assert a["id"] == i and a["name"] == "WFAS-Developer-Center" and not a["expired"] and a["created_at"] < "2026-12-08T00:00:00Z", a
+              plan.append((i,a["size_in_bytes"]))
+          for i in keep:
+              a = fetch(i)
+              assert a["name"] == "WFAS-Developer-Center" and not a["expired"]
+          removed = 0
+          for i, size in plan:
+              subprocess.run(["gh","api","--method","DELETE",f"repos/{repo}/actions/artifacts/{i}"],check=True)
+              removed += size
+              print(f"DELETED {i} {size}", flush=True)
+              time.sleep(1)
+          for i in keep:
+              assert fetch(i)["id"] == i
+          print(f"PASS CLEANUP deleted={len(plan)} bytes={removed} preserved={len(keep)}", flush=True)
+          PY
